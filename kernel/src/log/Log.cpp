@@ -28,16 +28,14 @@
 #include <screen/Text.hpp>
 
 // =====================================================================================
-// Design, invariants and proof
+// Design and invariants
 // =====================================================================================
 //
 // Design inspired by the Linux kernel's lockless printk ring buffer
 // (kernel/printk/printk_ringbuffer.c, by John Ogness, Linux 5.10), simplified:
 // descriptors have two states (RESERVED, VALID) where Linux has four (reserved,
 // committed, finalized, reusable), and a committed record cannot be extended.
-// Independent implementation. The writer protocol and the reader's copy safety are
-// formally proven in Lean 4 (proof/Ringbuffer) for any number of threads and any ring
-// sizes, under the assumptions A1-A5 listed below.
+// Independent implementation.
 //
 // Two rings (N = EntriesRing::ENTRIES_COUNT, M = DataRing::MAX_DATA):
 //  - EntriesRing: N descriptors. Slot k holds a 63-bit id X with X % N == k, a
@@ -63,76 +61,60 @@
 // a block may only be passed if its owner descriptor is VALID and points back at it.
 //
 // -------------------------------------------------------------------------------------
-// Invariants. Machine-checked in proof/Ringbuffer (Lean 4): the field of RB.Inv or the
-// per-thread predicate of RB.LocalInv is given in brackets.
+// Invariants
 // -------------------------------------------------------------------------------------
 // Ids and positions below are the true unbounded values (see A1, A2). T/H are
 // DataRing::tail/head, "head" is EntriesRing::head.
 //
-//  E1 [etail_lo, etail_hi]  max(0, head - N) <= EntriesRing::tail <= head.
-//  E2 [slot_mod]            slot k only ever holds ids X with X % N == k.
-//  E3 [slot_lt, slot_cur]   slot k holds an id X < head with head <= X + N (the
-//                           latest id handed out for k), except while the writer that
-//                           won X + N has not stamped the slot yet.
-//  E4 [res_held]            a RESERVED slot belongs to a writer between its stamp and
-//                           its commit.
-//  E5 [unique]              each id won on the head belongs to exactly one writer.
-//  E6 [valid_ne_noData, valid_block]
-//                           a VALID slot holds INFO_UNUSED or the block it owns, never
-//                           INFO_NO_DATA.
-//  D1 [T_le_H, H_le]        T <= H <= T + M.
-//  D2 [reg_bounds, reg_disj, reg_chain, tail_bd]
-//                           the blocks allocated so far tile [0, H) without overlap,
-//                           and T is a block boundary.
-//  D3 [reg_own_lt, reg_own_inj]
-//                           a descriptor owns at most one block.
-//  R1 [live_owner]          the owner of an unreleased block (start >= T) has not been
-//                           recycled: it is RESERVED by its writer, or VALID and still
-//                           points at that block.
-//  W1 [LocalInv .stamp, SlotFree]
-//                           a writer about to stamp X sees slot X % N = {X - N, VALID},
-//                           that record's data already released (end <= T), and
-//                           head <= X + N: the head cannot lap an unstamped id.
-//  W2 [LocalInv .write]     a writer's block stays unreleased (start >= T) until it
-//                           commits, and its slot stays {X, RESERVED} (Held).
+//  E1  max(0, head - N) <= EntriesRing::tail <= head.
+//  E2  slot k only ever holds ids X with X % N == k.
+//  E3  slot k holds an id X < head with head <= X + N (the latest id handed out for
+//      k), except while the writer that won X + N has not stamped the slot yet.
+//  E4  a RESERVED slot belongs to a writer between its stamp and its commit.
+//  E5  each id won on the head belongs to exactly one writer.
+//  E6  a VALID slot holds INFO_UNUSED or the block it owns, never INFO_NO_DATA.
+//  D1  T <= H <= T + M.
+//  D2  the blocks allocated so far tile [0, H) without overlap, and T is a block
+//      boundary.
+//  D3  a descriptor owns at most one block.
+//  R1  the owner of an unreleased block (start >= T) has not been recycled: it is
+//      RESERVED by its writer, or VALID and still points at that block.
+//  W1  a writer about to stamp X sees slot X % N = {X - N, VALID}, that record's data
+//      already released (end <= T), and head <= X + N: the head cannot lap an
+//      unstamped id.
+//  W2  a writer's block stays unreleased (start >= T) until it commits, and its slot
+//      stays {X, RESERVED}.
 //
-// Consequences (proof/Ringbuffer/Theorems.lean):
-//  S1 stamp_never_fails        the stamp CAS in AcquireNewEntry cannot fail.
-//  S2 commit_never_fails, failCommit_never_fails
-//                              both Commit calls succeed.
-//  S3 tail_never_passes_writer DataRing::tail never moves past a block being written.
-//  S4 writer_exclusive, writers_exclusive
-//                              the bytes a writer owns never share a physical offset
-//                              with any other unreleased block (another writer's too).
-//  S5 recycle_after_release    a descriptor is only re-stamped once its data is released.
-//  S6 quiescent_reserve_ok, quiescent_blocks_committed
-//                              once every writer is idle, the next writer's checks pass:
-//                              the log cannot stall forever.
-// Reader (proof/Ringbuffer/Reader.lean). ReadEntries writes no shared state, so these are
-// statements about the writers' execution between the reader's snapshot of a slot
-// showing {X, VALID, (p, len)} and its tail check after the copy seeing T <= p:
-//  R2 reader_copy_clean        in every state in between, no writer owns a byte with the
-//                              same physical offset as a byte of [p, p + len): nobody
-//                              wrote what the reader copied.
-//  R3 reader_owner_done        no thread owns X any more after the snapshot: all of X's
-//                              writes came before it.
-//  R4 reader_inconsistent      a slot that does not hold an id already handed out holds
-//                              that id - N (not stamped yet) or a newer id (recycled),
-//                              which is what IsOlderId tells apart.
-// Arithmetic (proof/Ringbuffer/Arith.lean):
-//  dataLimitReached_eq   the 32-bit DataLimitReached equals the unbounded comparison
-//                        under A2.
-//  regionEnd_bounds      GetEndOfDataRegion returns an end in (begin, begin + 2 * size].
-//  sameWrap_iff          AreInSameWrap(begin, end - 1) matches the placement decision;
-//  old_check_wrong       the original AreInSameWrap(begin, end) did not.
-//  payload_in_block      header + payload lie inside the block and inside one lap.
+// Consequences:
+//  S1  the stamp CAS in AcquireNewEntry cannot fail.
+//  S2  both Commit calls succeed.
+//  S3  DataRing::tail never moves past a block being written.
+//  S4  the bytes a writer owns never share a physical offset with any other
+//      unreleased block (another writer's too).
+//  S5  a descriptor is only re-stamped once its data is released.
+//  S6  once every writer is idle, the next writer's checks pass: the log cannot stall
+//      forever.
+// Reader. ReadEntries writes no shared state. Between its snapshot of a slot showing
+// {X, VALID, (p, len)} and its tail check after the copy seeing T <= p:
+//  R2  no writer owns a byte with the same physical offset as a byte of [p, p + len):
+//      nobody wrote what the reader copied.
+//  R3  no thread owns X any more: all of X's writes came before the snapshot.
+//  R4  a slot that does not hold an id already handed out holds that id - N (not
+//      stamped yet) or a newer id (recycled), which is what IsOlderId tells apart.
+// Position arithmetic:
+//  P1  under A2, the 32-bit DataLimitReached equals the comparison of the true
+//      positions.
+//  P2  GetEndOfDataRegion returns an end in (begin, begin + 2 * size].
+//  P3  AreInSameWrap(begin, end - 1) matches the placement decision (testing `end`
+//      instead would treat a block ending exactly on a lap boundary as wrapping).
+//  P4  header + payload lie inside the block and inside one lap.
 //
-// Assumptions (outside the proof):
+// Assumptions:
 //  A1 ids never wrap (2^63 records).
 //  A2 no thread acts on a data position read more than 2^32 - M bytes of log traffic
 //     earlier (ABA on the 32-bit positions).
-//  A3 the proof assumes sequential consistency. The C++ code gets the orderings it
-//     needs from these acquire/release pairs:
+//  A3 the reasoning above treats each atomic operation as happening at one instant.
+//     The C++ code gets the orderings that requires from these acquire/release pairs:
 //      [M1] seqlock: data_info release stores / acquire loads in GetEntry, so a
 //           snapshot whose id did not change has the data_info of that id.
 //      [M2] Commit (seq_cst CAS, so release) -> acquire load of logical_id in GetEntry:
@@ -145,16 +127,15 @@
 //           stores and read by ReadPayload with acquire loads. A reader whose copy sees
 //           a byte of a later writer therefore also sees, in IsUnreleased, the tail that
 //           writer saw past the reader's block, and discards the copy (R2 needs this).
-//  A4 the model takes GetEntry as an atomic snapshot. This holds because a slot's
-//     logical_id never takes the same value twice (ids only grow; Setup gives slot k
-//     the id k - N).
-//  A5 the model treats the owner header read by TryReleaseData as an arbitrary value:
-//     only the descriptor check decides, so stale headers are harmless.
-//  Not proven: progress under contention. A writer can be lapped and fail, and a reader
-//  slower than the writers keeps getting lapped (RESYNC). R2-R4 cover what ReadEntries
-//  returns, not how much of the log it manages to read. Note that VALID does not imply
-//  the data is still there (blocks can be released out of id order), which is why
-//  ReadEntries checks T <= index after copying.
+//  A4 GetEntry acts as an atomic snapshot, because a slot's logical_id never takes the
+//     same value twice (ids only grow; Setup gives slot k the id k - N).
+//  A5 the owner header read by TryReleaseData may be stale; only the descriptor check
+//     decides, so stale headers are harmless.
+//  Not guaranteed: progress under contention. A writer can be lapped and fail, and a
+//  reader slower than the writers keeps getting lapped (RESYNC). R2-R4 cover what
+//  ReadEntries returns, not how much of the log it manages to read. Note that VALID
+//  does not imply the data is still there (blocks can be released out of id order),
+//  which is why ReadEntries checks T <= index after copying.
 
 namespace {
     static constexpr bool ENABLE_LOG = true;
@@ -379,8 +360,8 @@ namespace {
                 // - the id re-check below cannot be reordered before them,
                 // - if they observe a (release) store from a newer incarnation of the entry,
                 //   the id change that preceded that store is visible to the re-check.
-                // This replaces a read fence: TSan does not support atomic_thread_fence,
-                // and acquire loads are plain moves on x86, so this costs nothing there.
+                // Acquire loads do the job of a read fence here, and they are plain moves
+                // on x86, so this costs nothing there.
                 const DataInfo data_info = e->data_info.load(std::memory_order_acquire);
 
                 const uint64_t id_after = e->logical_id.value.load(std::memory_order_relaxed);
@@ -511,8 +492,8 @@ namespace {
     }
 
     // Returns true iff NOT (current < limit <= current + M), comparing the true positions.
-    // Pre (A2): -(2^32 - M) < limit - current < 2^32 (Arith.dataLimitReached_eq).
-    // Every caller also has limit <= current + M (RelC), so in practice the result is
+    // Pre (A2): -(2^32 - M) < limit - current < 2^32 (P1).
+    // Every caller also has limit <= current + M, so in practice the result is
     // "current >= limit".
     static constexpr bool DataLimitReached(data_pos_t current, data_pos_t limit) {
         // Positions wrap at 2^32, so they are compared through their unsigned
@@ -533,7 +514,7 @@ namespace {
     // Walks the blocks from `begin` until `limit` is reached.
     // Pre:  `begin` is a value DataRing::tail had (so a block boundary <= T, D2), and
     //       limit <= begin + M.
-    // Loop invariant [WalkB]: `begin` is a block boundary <= H, and if the tail is still
+    // Loop invariant: `begin` is a block boundary <= H, and if the tail is still
     //   at its initial value, every block from there up to `begin` is committed (its
     //   owner is VALID and points at it).
     // Post (success): new_tail is a block boundary with limit <= new_tail, and if the
@@ -574,7 +555,7 @@ namespace {
 
     // Moves DataRing::tail to at least `limit`.
     // Pre:  limit <= H (the end of an allocated block, or a new region's end - M).
-    // Loop invariant [RelC]: current_tail is a value the tail had, and
+    // Loop invariant: current_tail is a value the tail had, and
     //   limit <= current_tail + M.
     // Post (success): T >= limit, permanently (T never decreases, D1).
     // Post (failure): the tail did not move and its first block's owner has not
@@ -695,7 +676,7 @@ namespace {
     // Pre:  0 < data_info.size <= M.
     // Post: begin < end <= begin + 2 * size, and the data part (size bytes starting at
     //   begin, or at the next lap if the block wraps) lies inside [begin, end) and inside
-    //   one lap (Arith.regionEnd_bounds, Arith.payload_in_block).
+    //   one lap (P2, P4).
     static constexpr data_pos_t GetEndOfDataRegion(const DataInfo& data_info) {
         const data_pos_t actual_end = data_info.end();
 
@@ -823,15 +804,14 @@ namespace {
     }
 
     // Logical position of the header in front of the payload: the block start, or the
-    // start of the next lap if the block wraps (same choice as GetDataPtrUnchecked,
-    // Arith.dataStart).
+    // start of the next lap if the block wraps (same choice as GetDataPtrUnchecked).
     static constexpr data_pos_t GetPayloadHeader(const DataInfo& info) {
         return DataRing::AreInSameWrap(info) ? info.index : DataRing::GetWrap(info.end() - 1);
     }
 
     // Payload bytes of a block: block size minus the header. A multiple of 8 that holds
     // at least the message and its NUL terminator, inside the block and inside one lap
-    // (Arith.payload_in_block).
+    // (P4).
     static constexpr uint32_t GetPayloadCapacity(const DataInfo& info) {
         return static_cast<uint32_t>(info.end() - GetPayloadHeader(info)) - sizeof(DataEntry);
     }
@@ -840,8 +820,8 @@ namespace {
     // acquire loads (plain moves on x86). If a reader's copy sees a word written by a
     // later writer of the same physical bytes, that writer had already seen the tail
     // past the reader's block ([M3]), so the reader's tail check after the copy sees it
-    // too and the copy is discarded. Atomic accesses also make these concurrent
-    // accesses race-free for the C++ memory model and TSan.
+    // too and the copy is discarded. Atomic accesses also keep these concurrent
+    // accesses free of data races under the C++ memory model.
 
     // Pre:  `dst` is the 8-aligned payload of a block the caller owns, with at least
     //       size + 1 bytes of capacity.
@@ -972,7 +952,7 @@ namespace {
     // Post (value n): buffer[0, n) holds the records read and `from` is the next id to
     //   read. Each record is exactly what its writer wrote: it is returned only if its
     //   block was still unreleased after the copy, and then nobody wrote those bytes
-    //   since the record was committed (R2 reader_copy_clean, R3 reader_owner_done).
+    //   since the record was committed (R2, R3).
     //   Reading stops at the head, at an id still being written (RESERVED, or won but
     //   not stamped yet), or when the buffer is full. Ids are skipped when committed
     //   without data (failed records) or when their data was released before the copy
