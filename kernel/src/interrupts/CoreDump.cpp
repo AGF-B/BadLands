@@ -17,7 +17,8 @@
 
 #include <interrupts/CoreDump.hpp>
 #include <mm/VirtualMemoryLayout.hpp>
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
+#include <screen/Text.hpp>
 
 namespace {
 	struct PanicStackView {
@@ -55,7 +56,7 @@ namespace {
 }
 
 void Panic::DumpCore(void* panic_stack, uint64_t errv) {
-	Log::puts("\n\r------ CORE DUMP ------\n\r");
+	TextScreen::puts("\n\r------ CORE DUMP ------\n\r");
 
 	PanicStackView* psv = reinterpret_cast<PanicStackView*>(panic_stack);
 
@@ -106,22 +107,22 @@ void Panic::DumpCore(void* panic_stack, uint64_t errv) {
     __asm__ volatile("mov %%dr6, %0" : "=r"(DR6));
     __asm__ volatile("mov %%dr7, %0" : "=r"(DR7));
 
-	Log::printf(" RAX=%0.16llx RBX=%0.16llx RCX=%0.16llx RDX=%0.16llx\n\r", psv->RAX, psv->RBX, psv->RCX, psv->RDX);
-	Log::printf(" RSI=%0.16llx RDI=%0.16llx RBP=%0.16llx RSP=%0.16llx\n\r", psv->RSI, psv->RDI, psv->RBP, psv->RSP);
-	Log::printf(" R8 =%0.16llx R9 =%0.16llx R10=%0.16llx R11=%0.16llx\n\r", psv->R8, psv->R9, psv->R10, psv->R11);
-	Log::printf(" R12=%0.16llx R13=%0.16llx R14=%0.16llx R15=%0.16llx\n\r", psv->R12, psv->R13, psv->R14, psv->R15);
-	Log::printf(" RIP=%0.16llx RFL=%0.16llx CPL=%hhu E=0x%.016llx\n\r", psv->RIP, psv->RFLAGS, CPL, errv);
-	Log::printf(" ES =%0.4hx\n\r", ES);
-	Log::printf(" CS =%0.4hx\n\r", psv->CS);
-	Log::printf(" SS =%0.4hx\n\r", psv->SS);
-	Log::printf(" DS =%0.4hx\n\r", DS);
-	Log::printf(" FS =%0.4hx\n\r", FS);
-	Log::printf(" GS =%0.4hx\n\r", GS);
-	Log::printf(" LDT=%0.4hx\n\r", LDTSS);
-	Log::printf(" GDT=---- %0.16llx %0.8x\n\r", GDT.BASE, GDT.LIMIT);
-	Log::printf(" IDT=---- %0.16llx %0.8x\n\r", IDT.BASE, IDT.LIMIT);
-	Log::printf(" CR0=%0.16llx CR2=%0.16llx CR3=%0.16llx CR4=%0.16llx\n\r", CR0, CR2, CR3, CR4);
-	Log::printf(" CR8=%0.16llx EFER=%0.16llx\n\r", CR8, EFER);
-	Log::printf(" DR0=%0.16llx DR1=%0.16llx DR2=%0.16llx DR3=%0.16llx\n\r", DR0, DR1, DR2, DR3);
-	Log::printf(" DR6=%0.16llx DR7=%0.16llx\n\r", DR6, DR7);
+	TextScreen::printf(" RAX=%0.16llx RBX=%0.16llx RCX=%0.16llx RDX=%0.16llx\n\r", psv->RAX, psv->RBX, psv->RCX, psv->RDX);
+	TextScreen::printf(" RSI=%0.16llx RDI=%0.16llx RBP=%0.16llx RSP=%0.16llx\n\r", psv->RSI, psv->RDI, psv->RBP, psv->RSP);
+	TextScreen::printf(" R8 =%0.16llx R9 =%0.16llx R10=%0.16llx R11=%0.16llx\n\r", psv->R8, psv->R9, psv->R10, psv->R11);
+	TextScreen::printf(" R12=%0.16llx R13=%0.16llx R14=%0.16llx R15=%0.16llx\n\r", psv->R12, psv->R13, psv->R14, psv->R15);
+	TextScreen::printf(" RIP=%0.16llx RFL=%0.16llx CPL=%hhu E=0x%.016llx\n\r", psv->RIP, psv->RFLAGS, CPL, errv);
+	TextScreen::printf(" ES =%0.4hx\n\r", ES);
+	TextScreen::printf(" CS =%0.4hx\n\r", psv->CS);
+	TextScreen::printf(" SS =%0.4hx\n\r", psv->SS);
+	TextScreen::printf(" DS =%0.4hx\n\r", DS);
+	TextScreen::printf(" FS =%0.4hx\n\r", FS);
+	TextScreen::printf(" GS =%0.4hx\n\r", GS);
+	TextScreen::printf(" LDT=%0.4hx\n\r", LDTSS);
+	TextScreen::printf(" GDT=---- %0.16llx %0.8x\n\r", GDT.BASE, GDT.LIMIT);
+	TextScreen::printf(" IDT=---- %0.16llx %0.8x\n\r", IDT.BASE, IDT.LIMIT);
+	TextScreen::printf(" CR0=%0.16llx CR2=%0.16llx CR3=%0.16llx CR4=%0.16llx\n\r", CR0, CR2, CR3, CR4);
+	TextScreen::printf(" CR8=%0.16llx EFER=%0.16llx\n\r", CR8, EFER);
+	TextScreen::printf(" DR0=%0.16llx DR1=%0.16llx DR2=%0.16llx DR3=%0.16llx\n\r", DR0, DR1, DR2, DR3);
+	TextScreen::printf(" DR6=%0.16llx DR7=%0.16llx\n\r", DR6, DR7);
 }

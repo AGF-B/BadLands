@@ -23,7 +23,7 @@
 
 #include <kern/memory.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace Devices::USB::MassStorage {
     Driver::Driver(const kern::shared_ptr<xHCI::Device>& device) : USB::Driver{device} { }
@@ -40,7 +40,7 @@ namespace Devices::USB::MassStorage {
                 return BBB::Driver::Create(device, configurationValue, function);
             default:
                 if constexpr (Debug::DEBUG_USB_ERRORS) {
-                    Log::printfSafe("[USB] Unsupported Mass Storage protocol 0x%0.2hhx\r\n", function->functionProtocol);
+                    Log::printf("[USB] Unsupported Mass Storage protocol 0x%0.2hhx\r\n", function->functionProtocol);
                 }
 
                 return {};

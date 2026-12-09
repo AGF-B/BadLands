@@ -34,7 +34,7 @@
 
 #include <sched/Self.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace {
 	struct LAPIC_Interface {

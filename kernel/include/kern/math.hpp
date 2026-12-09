@@ -16,10 +16,15 @@
 
 #include <cstdint>
 
+#include <bit>
 #include <limits>
 #include <type_traits>
 
 namespace kern {
+    inline constexpr bool isPowerOfTwo(uint64_t value) {
+        return std::has_single_bit(value);
+    }
+
     inline constexpr int64_t log(int64_t value, int64_t base) {
         if (base <= 1) {
             return std::numeric_limits<int64_t>::max();

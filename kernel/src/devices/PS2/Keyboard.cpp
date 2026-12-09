@@ -23,7 +23,7 @@
 #include <interrupts/InterruptProvider.hpp>
 #include <interrupts/IDT.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace Devices::PS2 {
 	namespace {
@@ -289,7 +289,7 @@ namespace Devices::PS2 {
 	}
 
 	StatusCode InitializeKeyboard(FS::IFNode* keyboardMultiplex) {
-		Log::putsSafe("[PS/2] Initializing keyboard\n\r");
+		Log::puts("[PS/2] Initializing keyboard\n\r");
 
 		// resets LEDs
 		if (ResetLEDS() == FATAL_ERROR) {
@@ -297,17 +297,17 @@ namespace Devices::PS2 {
 			return StatusCode::FATAL_ERROR;
 		}
 
-		Log::putsSafe("[PS/2] Keyboard LEDs reset\n\r");
+		Log::puts("[PS/2] Keyboard LEDs reset\n\r");
 
 		unsigned int scanCodeSet = 0;
 
 		if (ControllerForcesTranslation()) {
 			keyboardEventConverter = &KeyboardScanCodeSet1Handler;
-			Log::putsSafe("[PS/2] PS/2 controller forces translation to scan code set 1\n\r");
+			Log::puts("[PS/2] PS/2 controller forces translation to scan code set 1\n\r");
 		}
 		else {
 			if (GetScanCodeSet(&scanCodeSet) == FATAL_ERROR) {
-				Log::putsSafe("[PS/2] Could not query keyboard scan code set\n\r");
+				Log::puts("[PS/2] Could not query keyboard scan code set\n\r");
 				return StatusCode::FATAL_ERROR;
 			}
 			
@@ -324,50 +324,50 @@ namespace Devices::PS2 {
 			else {
 				// sets scan code set 2 as default
 				if (SetScanCodeSet(SCAN_CODE_SET_2) == FATAL_ERROR) {
-					Log::putsSafe("[PS/2] Could not set keyboard scan code set to 2\n\r");
+					Log::puts("[PS/2] Could not set keyboard scan code set to 2\n\r");
 				}
 				else if (GetScanCodeSet(&scanCodeSet) == FATAL_ERROR) {
-					Log::putsSafe("[PS/2] Could not query keyboard scan code set\n\r");
+					Log::puts("[PS/2] Could not query keyboard scan code set\n\r");
 					return StatusCode::FATAL_ERROR;
 				}
 				else if (scanCodeSet == SCAN_CODE_SET_2) {
 					keyboardEventConverter = &KeyboardScanCodeSet2Handler;
 				}
 				else {
-					Log::putsSafe("[PS/2] Detected invalid keyboard scan code set\n\r");
+					Log::puts("[PS/2] Detected invalid keyboard scan code set\n\r");
 					return StatusCode::FATAL_ERROR;
 				}
 			}
 
-			Log::printfSafe("[PS/2] Detected keyboard scan code set: %u\n\r", scanCodeSet);
+			Log::printf("[PS/2] Detected keyboard scan code set: %u\n\r", scanCodeSet);
 		}
 
 		// Performs ECHO to check if the device is still responsive
 		if (EchoCheck() == FATAL_ERROR) {
-			Log::putsSafe("[PS/2] Keyboard ECHO check failed\n\r");
+			Log::puts("[PS/2] Keyboard ECHO check failed\n\r");
 			return StatusCode::FATAL_ERROR;
 		}
 
-		Log::putsSafe("[PS/2] Keyboard ECHO check successful\n\r");
+		Log::puts("[PS/2] Keyboard ECHO check successful\n\r");
 
 		// Re-enables keyboard scanning
 		if (EnableScanning() == FATAL_ERROR) {
-			Log::putsSafe("[PS/2] Could not enable keyboard scanning\n\r");
+			Log::puts("[PS/2] Could not enable keyboard scanning\n\r");
 			DisableKeyboard();
 			return StatusCode::FATAL_ERROR;
 		}
 
-		Log::putsSafe("[PS/2] Keyboard scanning enabled\n\r");
+		Log::puts("[PS/2] Keyboard scanning enabled\n\r");
 
 		keyboardMultiplexer = keyboardMultiplex;
 
-		Log::putsSafe("[PS/2] Keyboard initialized\n\r");
+		Log::puts("[PS/2] Keyboard initialized\n\r");
 
 		const int vector = Interrupts::ReserveInterrupt();
 
         if (vector < 0) {
-            Log::putsSafe("[PS/2] Could not reserve an interrupt for the keyboard\n\r");
-            Log::putsSafe("[PS/2] No keyboard input will be provided\n\r");
+            Log::puts("[PS/2] Could not reserve an interrupt for the keyboard\n\r");
+            Log::puts("[PS/2] No keyboard input will be provided\n\r");
             return StatusCode::FATAL_ERROR;
         }
 
@@ -387,7 +387,7 @@ namespace Devices::PS2 {
 			const int vector2 = Interrupts::ReserveInterrupt();
 
 			if (vector2 < 0) {
-				Log::putsSafe("[PS/2] Could not reserve an interrupt for the second PS/2 channel\n\r");
+				Log::puts("[PS/2] Could not reserve an interrupt for the second PS/2 channel\n\r");
 				DisableKeyboard();
 				Interrupts::ReleaseIRQ(vector);
 				return StatusCode::FATAL_ERROR;
@@ -405,10 +405,10 @@ namespace Devices::PS2 {
 				.Destination = APIC::GetLAPICLogicalID()
 			});
 
-			Log::putsSafe("[PS/2] Created bypass interrupt handler for second PS/2 channel\n\r");
+			Log::puts("[PS/2] Created bypass interrupt handler for second PS/2 channel\n\r");
 		}
 
-		Log::printfSafe("[PS/2] Keyboard IRQ mapped to vector 0x%02hhx\n\r", static_cast<uint8_t>(vector));
+		Log::printf("[PS/2] Keyboard IRQ mapped to vector 0x%02hhx\n\r", static_cast<uint8_t>(vector));
 
 		return StatusCode::SUCCESS;
 	}

@@ -12,6 +12,7 @@
 // You should have received a copy of the GNU General Public License along with this program.
 // If not, see <https://www.gnu.org/licenses/>. 
 
+#include <cstdarg>
 #include <cstddef>
 #include <cstdint>
 
@@ -23,19 +24,20 @@
 
 #include <sched/Self.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
+#include <screen/Text.hpp>
 
 namespace {
 	[[noreturn]] static void kernelPanicShutdownFailed() {
-		Log::putsSafe("------ KERNEL PANIC (MAXIMAL SEVERITY) ------\n\r");
-		Log::putsSafe("Software shutdown failed, please perform a hard reset manually\n\r");
-		Log::putsSafe("Press the power button for an extended period of time.\n\r");
+		TextScreen::puts("------ KERNEL PANIC (MAXIMAL SEVERITY) ------\n\r");
+		TextScreen::puts("Software shutdown failed, please perform a hard reset manually\n\r");
+		TextScreen::puts("Press the power button for an extended period of time.\n\r");
 		while (1);
 	}
 
 	[[noreturn]] static void kernelPanicShutdownSecondary(const EFI_RUNTIME_SERVICES* rtServices) {
-		Log::putsSafe("KERNEL PANIC (HIGH SEVERITY): COULD NOT GET CURRENT TIME\n\r");
-		Log::putsSafe("Switching to secondary method, shutting down soon...\n\r");
+		TextScreen::puts("KERNEL PANIC (HIGH SEVERITY): COULD NOT GET CURRENT TIME\n\r");
+		TextScreen::puts("Switching to secondary method, shutting down soon...\n\r");
 
 		// should be enough ticks to show the message
 		for (size_t i = 0; i < 80000000; ++i) {
@@ -48,25 +50,65 @@ namespace {
 }
 
 namespace Panic {
+	[[noreturn]] void PanicWithoutLog(const char* msg) {
+		// does not print log, but still disables it
+		Log::preparePanic();
+
+		TextScreen::puts("\n\r------ KERNEL PANIC ------\n\r");
+
+		if (msg != nullptr) {
+			TextScreen::puts("\t\t ");
+			TextScreen::puts(msg);
+			TextScreen::puts("\n\r");
+		}
+
+		UnattachedSelf::ForceHalt();
+	}
+
     [[noreturn]] void Panic(const char* msg) {
-        Log::putsSafe("\n\r------ KERNEL PANIC ------\n\r");
+		Log::preparePanic();
+		Log::triggerPanic();
+
+        TextScreen::puts("\n\r------ KERNEL PANIC ------\n\r");
 
         if (msg != nullptr) {
-            Log::putsSafe("\t\t ");
-            Log::putsSafe(msg);
-            Log::putsSafe("\n\r");
+            TextScreen::puts("\t\t ");
+            TextScreen::puts(msg);
+            TextScreen::puts("\n\r");
         }
 
         UnattachedSelf::ForceHalt();
     }
 
+	[[noreturn]] void PanicEx(const char* format_msg, ...) {
+		Log::preparePanic();
+		Log::triggerPanic();
+
+		TextScreen::puts("\n\r------ KERNEL PANIC ------\n\r");
+
+		if (format_msg != nullptr) {
+			va_list args;
+			va_start(args, format_msg);
+
+			TextScreen::vprintf(format_msg, args);
+			TextScreen::puts("\n\r");
+
+			va_end(args);
+		}
+
+		UnattachedSelf::ForceHalt();
+	}
+
 	[[noreturn]] void Panic(void* panic_stack, const char* msg, uint64_t errv) {
-		Log::putsSafe("\n\r------ KERNEL PANIC ------\n\r");
+		Log::preparePanic();
+		Log::triggerPanic();
+
+		TextScreen::puts("\n\r------ KERNEL PANIC ------\n\r");
 
 		if (msg != nullptr) {
-			Log::putsSafe("\t\t ");
-			Log::putsSafe(msg);
-			Log::putsSafe("\n\r");
+			TextScreen::puts("\t\t ");
+			TextScreen::puts(msg);
+			TextScreen::puts("\n\r");
 		}
 
 		Panic::DumpCore(panic_stack, errv);
@@ -76,12 +118,15 @@ namespace Panic {
 
 
     [[noreturn]] void PanicShutdown(const char* msg) {
+		Log::preparePanic();
+		Log::triggerPanic();
+
 		auto* rtServices = Runtime::GetServices();
 
-		Log::putsSafe("------ KERNEL PANIC SHUTDOWN ------\n\r");
-		Log::putsSafe("\tREASON: ");
-		Log::putsSafe(msg);
-		Log::putsSafe("\n\rShutting down in 10 seconds...\n\r");
+		TextScreen::puts("------ KERNEL PANIC SHUTDOWN ------\n\r");
+		TextScreen::puts("\tREASON: ");
+		TextScreen::puts(msg);
+		TextScreen::puts("\n\rShutting down in 10 seconds...\n\r");
 
 		EFI_TIME time1, time2;
 		EFI_STATUS status = rtServices->GetTime(&time1, nullptr);

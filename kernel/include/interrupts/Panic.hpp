@@ -19,7 +19,9 @@
 #include <shared/efi/efi.h>
 
 namespace Panic {
+	[[noreturn]] void PanicWithoutLog(const char* msg);
 	[[noreturn]] void Panic(const char* msg);
+	[[noreturn]] void PanicEx(const char* format_msg, ...);
 	[[noreturn]] void Panic(void* panic_stack, const char* msg, uint64_t errv);
 	[[noreturn]] void PanicShutdown(const char* msg);
 }

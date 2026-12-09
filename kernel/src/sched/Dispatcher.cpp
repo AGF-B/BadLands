@@ -18,7 +18,7 @@
 #include <sched/Self.hpp>
 #include <sched/Dispatcher.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace Scheduling {
     struct SwitchResult {
@@ -36,7 +36,7 @@ namespace Scheduling {
         Self().GetTimer().ReattachIRQ(&SCHEDULER_IRQ_HANDLER);
         Interrupts::ForceIRQHandler(Interrupts::SOFTWARE_YIELD_IRQ, reinterpret_cast<void*>(&SCHEDULER_SOFT_IRQ_HANDLER));
 
-        Log::printfSafe("[CPU %llu] Scheduler Initialized\n\r", Self().GetID());
+        Log::printf("[CPU %llu] Scheduler Initialized\n\r", Self().GetID());
         
         __asm__ volatile("sti");
     }

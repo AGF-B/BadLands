@@ -75,8 +75,6 @@ namespace {
     static Interrupts::InterruptTrampoline PIT_trampoline(trampoline);
 }
 
-#include <screen/Log.hpp>
-
 namespace PIT {
     void Initialize() {
         millis_counter = 0;

@@ -71,6 +71,8 @@ add_executable(KERNEL_IMG
     "src/interrupts/Panic.cpp"
     "src/interrupts/PIT.cpp"
     "src/interrupts/RuntimeSvc.cpp"
+    "src/log/Format.cpp"
+    "src/log/Log.cpp"
     "src/mm/Heap.cpp"
     "src/mm/IOHeap.cpp"
     "src/mm/Paging.cpp"
@@ -84,10 +86,8 @@ add_executable(KERNEL_IMG
     "src/sched/Self.cpp"
     "src/sched/TaskContext.cpp"
     "src/sched/TaskManager.cpp"
-    "src/screen/Format.cpp"
     "src/screen/Framebuffer.cpp"
-    "src/screen/Log.cpp"
-    "src/screen/ThreadSafe.cpp"
+    "src/screen/Text.cpp"
     "src/cxxabi.cpp"
     "src/entry.cpp"
 )
@@ -121,6 +121,7 @@ target_compile_options(KERNEL_IMG PRIVATE
     -nolibc
     -mgeneral-regs-only
     -D__EFI_STANDALONE__
+    -D_GLIBCXX_NO_ASSERTIONS
     -fno-pie
     -mcmodel=large
     -static
@@ -160,6 +161,7 @@ target_compile_options(KERNEL_SVC PRIVATE
     -nolibc
     -mgeneral-regs-only
     -D__EFI_STANDALONE__
+    -D_GLIBCXX_NO_ASSERTIONS
     -fno-pie
     -mcmodel=large
     -static
@@ -179,6 +181,7 @@ target_compile_options(xHCI_USB PRIVATE
     -nolibc
     -mgeneral-regs-only
     -D__EFI_STANDALONE__
+    -D_GLIBCXX_NO_ASSERTIONS
     -fno-pie
     -mcmodel=large
     -static

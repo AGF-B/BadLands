@@ -38,6 +38,8 @@
 #include <interrupts/PIT.hpp>
 #include <interrupts/RuntimeSvc.hpp>
 
+#include <log/Log.hpp>
+
 #include <mm/gdt.hpp>
 #include <mm/Heap.hpp>
 #include <mm/IOHeap.hpp>
@@ -51,7 +53,7 @@
 #include <sched/TaskContext.hpp>
 #include <sched/TaskManager.hpp>
 
-#include <screen/Log.hpp>
+#include <screen/Text.hpp>
 
 #include <services/shell.hpp>
 
@@ -114,32 +116,32 @@ namespace {
     }
 
     static inline void SetupPS2Keyboard(FS::IFNode* keyboardMultiplexer) {
-        Log::putsSafe("[PS/2] Initializing PS/2 platform...\n\r");
+        Log::puts("[PS/2] Initializing PS/2 platform...\n\r");
 
         if (!Devices::PS2::InitializeController().IsSuccess()) {
-            Log::putsSafe("[PS/2] Controller initialization failed\n\r");
+            Log::puts("[PS/2] Controller initialization failed\n\r");
             return;
         }
 
-        Log::putsSafe("[PS/2] Controller initialized\n\r");
+        Log::puts("[PS/2] Controller initialized\n\r");
 
         const auto identity = Devices::PS2::IdentifyPort1();
 
         if (!identity.HasValue()) {
-            Log::putsSafe("[PS/2] Identify failed for device on port 1\n\r");
+            Log::puts("[PS/2] Identify failed for device on port 1\n\r");
             return;
         }
 
         auto statusCode = Devices::PS2::InitializeKeyboard(keyboardMultiplexer);
 
         if (statusCode != Devices::PS2::StatusCode::SUCCESS) {
-            Log::putsSafe("[PS/2] Keyboard initialization failed\n\r");
-            Log::putsSafe("[PS/2] No keyboard input will be provided until a USB keyboard is connected\n\r");
+            Log::puts("[PS/2] Keyboard initialization failed\n\r");
+            Log::puts("[PS/2] No keyboard input will be provided until a USB keyboard is connected\n\r");
             return;
         }
 
-        Log::putsSafe("[PS/2] Keyboard input enabled\n\r");
-        Log::putsSafe("[PS/2] Initialization done\n\r");
+        Log::puts("[PS/2] Keyboard input enabled\n\r");
+        Log::puts("[PS/2] Initialization done\n\r");
 
         __asm__ volatile("sti");
     }
@@ -176,6 +178,7 @@ LEGACY_EXPORT void KernelEntry() {
     VirtualMemory::kernel_gdt_setup();
     Interrupts::kernel_idt_setup();
 
+    TextScreen::Setup();
     Log::Setup();
     Log::puts("Kernel Log Enabled\n\r");
 

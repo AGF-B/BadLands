@@ -26,7 +26,7 @@
 #include <sched/Self.hpp>
 #include <sched/TaskContext.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace {
     class _PITWrapper : public Timer {
@@ -133,7 +133,7 @@ void UnattachedSelf::APICTimerWrapper::Initialize() {
     Interrupts::RegisterIRQ(vector, &provider);
     APIC::Timer::UnmaskTimerLVT();
 
-    Log::printfSafe("[CPU %u] Configured APIC timer for 1ms intervals\n\r", APIC::GetLAPICID());
+    Log::printf("[CPU %u] Configured APIC timer for 1ms intervals\n\r", APIC::GetLAPICID());
 }
 
 bool UnattachedSelf::APICTimerWrapper::IsEnabled() const {

@@ -36,7 +36,7 @@
 
 #include <sched/Self.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace Devices::USB::xHCI {
     void Device::EndpointDescriptor::Release() {
@@ -275,7 +275,7 @@ namespace Devices::USB::xHCI {
 
         if (!result.HasValue() || result.GetValue().GetCompletionCode() != TRB::CompletionCode::Success) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("[USB] Legacy addressing failed for device %u, trying non-legacy method\r\n", information.slot_id);
+                Log::printf("[USB] Legacy addressing failed for device %u, trying non-legacy method\r\n", information.slot_id);
             }
 
             result = controller.SendCommand(command);
@@ -515,7 +515,7 @@ namespace Devices::USB::xHCI {
 
         if (!interval.HasValue()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::putsSafe("[USB] Invalid endpoint interval\r\n");
+                Log::puts("[USB] Invalid endpoint interval\r\n");
             }
 
             return Failure();
@@ -547,7 +547,7 @@ namespace Devices::USB::xHCI {
 
             if (!transfer_ring_result.HasValue()) {
                 if constexpr (Debug::DEBUG_USB_ERRORS) {
-                    Log::printfSafe("[USB] Failed to create endpoint transfer ring for device %u\r\n", device.information.slot_id);
+                    Log::printf("[USB] Failed to create endpoint transfer ring for device %u\r\n", device.information.slot_id);
                 }
 
                 return Failure();
@@ -735,14 +735,14 @@ namespace Devices::USB::xHCI {
                 configurations[i].valid = false;
 
                 if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                    Log::printfSafe("[USB] Failed to parse configuration descriptor %u for device %u\r\n", i, information.slot_id);
+                    Log::printf("[USB] Failed to parse configuration descriptor %u for device %u\r\n", i, information.slot_id);
                 }
             }
             else {
                 configurations[i] = config_result.GetValue();
 
                 if constexpr (Debug::DEBUG_USB_INFO) {
-                    Log::printfSafe("[USB] Fetched configuration descriptor %u for device %u\r\n", i, information.slot_id);
+                    Log::printf("[USB] Fetched configuration descriptor %u for device %u\r\n", i, information.slot_id);
                 }
             }
         }
@@ -819,12 +819,12 @@ namespace Devices::USB::xHCI {
 
                     if (config_descriptor.AddFunction(new_function).HasValue()) {
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe("[USB] Created explicit interface association\r\n");
+                            Log::printf("[USB] Created explicit interface association\r\n");
                         }
                     }
                     else {
                         if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                            Log::printfSafe("[USB] Failed to create explicit interface association\r\n");
+                            Log::printf("[USB] Failed to create explicit interface association\r\n");
                         }
                     }
                 }
@@ -835,7 +835,7 @@ namespace Devices::USB::xHCI {
 
             if (GetDescriptorSize(ptr) == 0) {
                 if constexpr (Debug::DEBUG_USB_ERRORS) {
-                    Log::putsSafe("[USB] Invalid descriptor with zero length, aborting configuration parsing\r\n");
+                    Log::puts("[USB] Invalid descriptor with zero length, aborting configuration parsing\r\n");
                 }
 
                 config_descriptor.Release();
@@ -868,7 +868,7 @@ namespace Devices::USB::xHCI {
 
                     if (!result.HasValue()) {
                         if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                            Log::printfSafe("[USB] Failed to create function for interface %u\r\n", interface.descriptor.interfaceNumber);
+                            Log::printf("[USB] Failed to create function for interface %u\r\n", interface.descriptor.interfaceNumber);
                         }
 
                         while (ptr < limit && GetDescriptorType(ptr) != InterfaceDescriptor::DESCRIPTOR_TYPE) {
@@ -876,7 +876,7 @@ namespace Devices::USB::xHCI {
 
                             if (desc_size == 0) {
                                 if constexpr (Debug::DEBUG_USB_ERRORS) {
-                                    Log::putsSafe("[USB] Invalid descriptor with zero length, aborting interface parsing\r\n");
+                                    Log::puts("[USB] Invalid descriptor with zero length, aborting interface parsing\r\n");
                                 }
 
                                 config_descriptor.Release();
@@ -898,7 +898,7 @@ namespace Devices::USB::xHCI {
                 if (function_interface != nullptr) {
                     if (function_interface->AddAlternate(raw_interface).IsSuccess()) {
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe(
+                            Log::printf(
                                 "[USB] Parsed interface %u.%u\r\n",
                                 raw_interface.interfaceNumber,
                                 raw_interface.alternateSetting
@@ -907,7 +907,7 @@ namespace Devices::USB::xHCI {
                     }                    
                     else {
                         if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                            Log::printfSafe(
+                            Log::printf(
                                 "[USB] Failed to add alternate interface %u.%u\r\n",
                                 raw_interface.interfaceNumber,
                                 raw_interface.alternateSetting
@@ -918,7 +918,7 @@ namespace Devices::USB::xHCI {
                 else {
                     if (function->AddInterface(raw_interface).IsSuccess()) {
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe(
+                            Log::printf(
                                 "[USB] Parsed interface %u.%u\r\n",
                                 raw_interface.interfaceNumber,
                                 raw_interface.alternateSetting
@@ -929,7 +929,7 @@ namespace Devices::USB::xHCI {
                     }
                     else {
                         if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                            Log::printfSafe(
+                            Log::printf(
                                 "[USB] Failed to add interface %u.%u\r\n",
                                 raw_interface.interfaceNumber,
                                 raw_interface.alternateSetting
@@ -940,7 +940,7 @@ namespace Devices::USB::xHCI {
             }
             else {
                 if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                    Log::printfSafe("[USB] Failed to parse interface descriptor in configuration %u\r\n", index);
+                    Log::printf("[USB] Failed to parse interface descriptor in configuration %u\r\n", index);
                 }
             }
         }
@@ -1000,7 +1000,7 @@ namespace Devices::USB::xHCI {
                     
                     if (desc_size == 0) {
                         if constexpr (Debug::DEBUG_USB_ERRORS) {
-                            Log::printfSafe("[USB] Invalid descriptor with zero length, aborting interface parsing\r\n");
+                            Log::printf("[USB] Invalid descriptor with zero length, aborting interface parsing\r\n");
                         }
 
                         interface_descriptor.Release();
@@ -1015,7 +1015,7 @@ namespace Devices::USB::xHCI {
                         interface_descriptor.AddExtra(extra);
 
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe(
+                            Log::printf(
                                 "[USB] Parsed extra descriptor (type 0x%0.2hhx) for interface %u.%u\r\n",
                                 extra->descriptorType,
                                 interface_descriptor.interfaceNumber,
@@ -1031,7 +1031,7 @@ namespace Devices::USB::xHCI {
                     interface_descriptor.endpoints[descriptor_index] = endpoint_wrapper.GetValue();
 
                     if constexpr (Debug::DEBUG_USB_INFO) {
-                        Log::printfSafe(
+                        Log::printf(
                             "[USB] Parsed endpoint %u of interface %u.%u\r\n",
                             interface_descriptor.endpoints[descriptor_index].endpointAddress,
                             interface_descriptor.interfaceNumber,
@@ -1042,7 +1042,7 @@ namespace Devices::USB::xHCI {
                 else {
                     // If we can't parse an interface endpoint, fail on this interface
                     if constexpr (Debug::DEBUG_USB_ERRORS) {
-                        Log::printfSafe(
+                        Log::printf(
                             "[USB] Failed to parse endpoint %u of interface %u.%u\r\n",
                             descriptor_index,
                             interface_descriptor.interfaceNumber,
@@ -1067,7 +1067,7 @@ namespace Devices::USB::xHCI {
     Optional<Device::EndpointDescriptor> Device::ParseEndpointDescriptor(const uint8_t*& data, const uint8_t* limit) {
         if (!CheckDescriptor<EndpointDescriptor>(data).IsSuccess() || data + EndpointDescriptor::DESCRIPTOR_SIZE > limit) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("%u : %u\n\r", GetDescriptorSize(data), GetDescriptorType(data));
+                Log::printf("%u : %u\n\r", GetDescriptorSize(data), GetDescriptorType(data));
             }
 
             data += GetDescriptorSize(data);
@@ -1397,14 +1397,14 @@ namespace Devices::USB::xHCI {
     Success Device::Initialize(const kern::shared_ptr<Device>& self) {
         if (!SetBusy().IsSuccess()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("[USB] Failed to set device %u as busy\r\n", information.slot_id);
+                Log::printf("[USB] Failed to set device %u as busy\r\n", information.slot_id);
             }
 
             return Failure();
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::printfSafe("[USB] Initializing device %u\r\n", information.slot_id);
+            Log::printf("[USB] Initializing device %u\r\n", information.slot_id);
         }
         
         // Initialize contexts
@@ -1412,7 +1412,7 @@ namespace Devices::USB::xHCI {
 
         if (!context_wrapper_result.HasValue()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("[USB] Failed to create context wrapper for device %u\r\n", information.slot_id);
+                Log::printf("[USB] Failed to create context wrapper for device %u\r\n", information.slot_id);
             }
 
             return Failure();
@@ -1434,7 +1434,7 @@ namespace Devices::USB::xHCI {
         const auto transfer_ring_result = TransferRing::Create(1);
         if (!transfer_ring_result.HasValue()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("[USB] Failed to create control transfer ring for device %u\r\n", information.slot_id);
+                Log::printf("[USB] Failed to create control transfer ring for device %u\r\n", information.slot_id);
             }
 
             Release();
@@ -1450,7 +1450,7 @@ namespace Devices::USB::xHCI {
 
         if (!max_packet_size.HasValue()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("[USB] Failed to get default max packet size for device %u\r\n", information.slot_id);
+                Log::printf("[USB] Failed to get default max packet size for device %u\r\n", information.slot_id);
             }
             
             Release();
@@ -1469,7 +1469,7 @@ namespace Devices::USB::xHCI {
 
         if (!AddressDevice().IsSuccess()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("[USB] Addressing failed for device %u\r\n", information.slot_id);
+                Log::printf("[USB] Addressing failed for device %u\r\n", information.slot_id);
             }
 
             Release();
@@ -1477,13 +1477,13 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::printfSafe("[USB] Device %u successfully addressed\r\n", information.slot_id);
+            Log::printf("[USB] Device %u successfully addressed\r\n", information.slot_id);
         }
 
         // Get device descriptor
         if (!FetchDeviceDescriptor().IsSuccess()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("[USB] Failed to fetch device descriptor for device %u\r\n", information.slot_id);
+                Log::printf("[USB] Failed to fetch device descriptor for device %u\r\n", information.slot_id);
             }
             
             Release();
@@ -1491,12 +1491,12 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::printfSafe("[USB] Fetched device descriptor for device %u\n\r", information.slot_id);
+            Log::printf("[USB] Fetched device descriptor for device %u\n\r", information.slot_id);
         }
 
         if (!FetchConfigurations().IsSuccess()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::printfSafe("[USB] Failed to fetch configurations for device %u\r\n", information.slot_id);
+                Log::printf("[USB] Failed to fetch configurations for device %u\r\n", information.slot_id);
             }
             
             Release();
@@ -1504,17 +1504,17 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::printfSafe("[USB] Fetched configurations for device %u\n\r", information.slot_id);
-            Log::printfSafe("[USB] Enumerating configuration topology...\n\r");
+            Log::printf("[USB] Fetched configurations for device %u\n\r", information.slot_id);
+            Log::printf("[USB] Enumerating configuration topology...\n\r");
 
             if (descriptor.manufacturerDescriptorIndex != 0) {
                 kern::unique_ptr<char[]> manufacturer_string = GetString(descriptor.manufacturerDescriptorIndex, 0x0409);
 
                 if (manufacturer_string) {
-                    Log::printfSafe("[USB] Manufacturer String: %s\r\n", manufacturer_string.get());
+                    Log::printf("[USB] Manufacturer String: %s\r\n", manufacturer_string.get());
                 }
                 else {
-                    Log::printfSafe("[USB] Failed to get manufacturer string\r\n");
+                    Log::printf("[USB] Failed to get manufacturer string\r\n");
                 }
             }
 
@@ -1522,10 +1522,10 @@ namespace Devices::USB::xHCI {
                 kern::unique_ptr<char[]> product_string = GetString(descriptor.productDescriptorIndex, 0x0409);
 
                 if (product_string) {
-                    Log::printfSafe("[USB] Product String: %s\r\n", product_string.get());
+                    Log::printf("[USB] Product String: %s\r\n", product_string.get());
                 }
                 else {
-                    Log::printfSafe("[USB] Failed to get product string\r\n");
+                    Log::printf("[USB] Failed to get product string\r\n");
                 }
             }
 
@@ -1533,10 +1533,10 @@ namespace Devices::USB::xHCI {
                 kern::unique_ptr<char[]> serial_string = GetString(descriptor.serialNumberDescriptorIndex, 0x0409);
 
                 if (serial_string) {
-                    Log::printfSafe("[USB] Serial Number String: %s\r\n", serial_string.get());
+                    Log::printf("[USB] Serial Number String: %s\r\n", serial_string.get());
                 }
                 else {  
-                    Log::printfSafe("[USB] Failed to get serial number string\r\n");
+                    Log::printf("[USB] Failed to get serial number string\r\n");
                 }
             }
         }
@@ -1549,19 +1549,19 @@ namespace Devices::USB::xHCI {
                 for (FunctionDescriptor* function = configurations[i].functions; function != nullptr; function = function->next) {
                     if (function->functionClass == HID::Driver::GetClassCode()) {
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe("[USB] Found HID function in configuration %u\r\n", i);
+                            Log::printf("[USB] Found HID function in configuration %u\r\n", i);
                         }
 
                         auto drv = HID::Driver::Create(self, configurations[i].configurationValue, function);
 
                         if (drv) {
                             if constexpr (Debug::DEBUG_USB_INFO) {
-                                Log::printfSafe("[USB] HID device created for device %u\r\n", information.slot_id);
+                                Log::printf("[USB] HID device created for device %u\r\n", information.slot_id);
                             }
 
                             if (!AddDriver(drv).IsSuccess()) {
                                 if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                    Log::printfSafe("[USB] Failed to add HID driver for device %u\r\n", information.slot_id);
+                                    Log::printf("[USB] Failed to add HID driver for device %u\r\n", information.slot_id);
                                 }
 
                                 drv->Release();
@@ -1571,25 +1571,25 @@ namespace Devices::USB::xHCI {
                         }
                         else {
                             if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                Log::printfSafe("[USB] Failed to initialize HID device for device %u\r\n", information.slot_id);
+                                Log::printf("[USB] Failed to initialize HID device for device %u\r\n", information.slot_id);
                             }
                         }
                     }
                     else if (function->functionClass == MassStorage::Driver::GetClassCode()) {
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe("[USB] Found Mass Storage function in configuration %u\n\r", i);
+                            Log::printf("[USB] Found Mass Storage function in configuration %u\n\r", i);
                         }
 
                         auto drv = MassStorage::Driver::Create(self, configurations[i].configurationValue, function);
 
                         if (drv) {
                             if constexpr (Debug::DEBUG_USB_INFO) {
-                                Log::printfSafe("[USB] Mass Storage device created for device %u\r\n", information.slot_id);
+                                Log::printf("[USB] Mass Storage device created for device %u\r\n", information.slot_id);
                             }
 
                             if (!AddDriver(drv).IsSuccess()) {
                                 if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                    Log::printfSafe("[USB] Failed to add Mass Storage driver for device %u\r\n", information.slot_id);
+                                    Log::printf("[USB] Failed to add Mass Storage driver for device %u\r\n", information.slot_id);
                                 }
 
                                 drv->Release();
@@ -1599,7 +1599,7 @@ namespace Devices::USB::xHCI {
                         }
                         else {
                             if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                Log::printfSafe("[USB] Failed to initialize Mass Storage device for device %u\r\n", information.slot_id);
+                                Log::printf("[USB] Failed to initialize Mass Storage device for device %u\r\n", information.slot_id);
                             }
                         }
                     }

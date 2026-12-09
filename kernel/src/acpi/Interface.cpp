@@ -23,7 +23,7 @@
 #include <interrupts/Panic.hpp>
 #include <mm/Utils.hpp>
 #include <mm/VirtualMemory.hpp>
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace ACPI {
     namespace {
@@ -94,7 +94,7 @@ namespace ACPI {
 
         Log::printf("[ACPI] Valid XSDT found at %#.16llx : %#.16llx\n\r", physical_xsdt, xsdt);
         
-        Log::printf("[ACPI] Initialization done\n\r");
+        Log::puts("[ACPI] Initialization done\n\r");
     }
 
     void* FindTable(const char* signature) {

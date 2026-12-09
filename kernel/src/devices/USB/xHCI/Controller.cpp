@@ -41,7 +41,7 @@
 #include <sched/Self.hpp>
 #include <sched/TaskContext.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace {
     static constexpr uint64_t max_timeout_ms = 1000;
@@ -177,7 +177,7 @@ namespace Devices::USB::xHCI {
                 }
                 default: {
                     if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                        Log::putsSafe("USB xHCI: Unknown Event Type\n\r");
+                        Log::puts("USB xHCI: Unknown Event Type\n\r");
                     }
                     break;
                 }
@@ -635,7 +635,7 @@ namespace Devices::USB::xHCI {
 
                     if (!(port->PORTSC & OperationalPort::PORTSC_PP)) {
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe("[xHCI] Port 0x%0.2hhx (USB %hhu) is powered off\n\r", i, revision);
+                            Log::printf("[xHCI] Port 0x%0.2hhx (USB %hhu) is powered off\n\r", i, revision);
                         }
 
                         continue;
@@ -651,7 +651,7 @@ namespace Devices::USB::xHCI {
 
                     if (!is_connected) {
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe("[xHCI] Port 0x%0.2hhx (USB %hhu) is disconnected\n\r", i, revision);
+                            Log::printf("[xHCI] Port 0x%0.2hhx (USB %hhu) is disconnected\n\r", i, revision);
                         }
 
                         uint8_t& slot = ports[i].slot;
@@ -675,7 +675,7 @@ namespace Devices::USB::xHCI {
                             if (conn_changed) {
                                 // reset port
                                 if constexpr (Debug::DEBUG_USB_INFO) {
-                                    Log::printfSafe("[xHCI] Port 0x%0.2hhx (USB 2) reset in progress\n\r", i);
+                                    Log::printf("[xHCI] Port 0x%0.2hhx (USB 2) reset in progress\n\r", i);
                                 }
 
                                 port->PORTSC = OperationalPort::PORTSC_PR | OperationalPort::PORTSC_PP;
@@ -683,7 +683,7 @@ namespace Devices::USB::xHCI {
                             }
 
                             if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                Log::printfSafe("[xHCI] Port 0x%0.2hhx (USB 2) reset failed\n\r", i);
+                                Log::printf("[xHCI] Port 0x%0.2hhx (USB 2) reset failed\n\r", i);
                             }
                             
                             continue;
@@ -692,7 +692,7 @@ namespace Devices::USB::xHCI {
                     else if (revision == 3) {
                         if (!conn_changed | !port_enabled) {
                             if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                Log::printfSafe("[xHCI] Port 0x%0.2hhx (USB 3) reset failed\n\r", i);
+                                Log::printf("[xHCI] Port 0x%0.2hhx (USB 3) reset failed\n\r", i);
                             }
 
                             continue;
@@ -705,7 +705,7 @@ namespace Devices::USB::xHCI {
                     const uint8_t speed_id = port->GetSpeedID();
                     
                     if constexpr (Debug::DEBUG_USB_INFO) {
-                        Log::printfSafe(
+                        Log::printf(
                             "[xHCI] Device attached and connected to port 0x%0.2hhx (USB %hhu) with speed %u\n\r",
                             i,
                             ports[i].major,
@@ -717,7 +717,7 @@ namespace Devices::USB::xHCI {
 
                     if (slot_id < 0) {
                         if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                            Log::printfSafe("[xHCI] Could not enable slot for device ttached on port 0x%0.2hhx\n\r", i);
+                            Log::printf("[xHCI] Could not enable slot for device ttached on port 0x%0.2hhx\n\r", i);
                         }
 
                         continue;
@@ -726,7 +726,7 @@ namespace Devices::USB::xHCI {
                         ports[i].slot = static_cast<uint8_t>(slot_id);
 
                         if constexpr (Debug::DEBUG_USB_INFO) {
-                            Log::printfSafe("[xHCI] Port 0x%0.2hhx mapped to slot %hhu\n\r", i, ports[i].slot);
+                            Log::printf("[xHCI] Port 0x%0.2hhx mapped to slot %hhu\n\r", i, ports[i].slot);
                         }
 
                         kern::shared_ptr<Device> device = kern::make_shared<Device>(*this, DeviceInformation{
@@ -740,7 +740,7 @@ namespace Devices::USB::xHCI {
 
                         if (!device) {
                             if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                Log::printfSafe("[xHCI] Could not allocate memory for device on port 0x%0.2hhx\n\r", i);
+                                Log::printf("[xHCI] Could not allocate memory for device on port 0x%0.2hhx\n\r", i);
                             }
 
                             DisableSlot(ports[i].slot);
@@ -753,7 +753,7 @@ namespace Devices::USB::xHCI {
 
                         if (!device->Initialize(device).IsSuccess()) {
                             if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                Log::printfSafe("[xHCI] Failed to initialize device on port 0x%0.2hhx\n\r", i);
+                                Log::printf("[xHCI] Failed to initialize device on port 0x%0.2hhx\n\r", i);
                             }
 
                             pdevice = {};
@@ -762,7 +762,7 @@ namespace Devices::USB::xHCI {
                         }
                         else if (!pdevice->PostInitialization().IsSuccess()) {
                             if constexpr (Debug::DEBUG_USB_SOFT_ERRORS) {
-                                Log::printfSafe("[xHCI] Post-initialization failed for device on port 0x%0.2hhx\n\r", i);
+                                Log::printf("[xHCI] Post-initialization failed for device on port 0x%0.2hhx\n\r", i);
                             }
                             
                             pdevice->Destroy();
@@ -900,13 +900,13 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] MMIO initialized\n\r");
+            Log::puts("[xHCI] MMIO initialized\n\r");
         }
 
         // reset hub
         if (!controller->ResetHost()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::putsSafe("[xHCI] Failed to reset host controller\n\r");
+                Log::puts("[xHCI] Failed to reset host controller\n\r");
             }
 
             Release(controller);
@@ -917,13 +917,13 @@ namespace Devices::USB::xHCI {
         controller->ConfigureMaxSlotsEnabled();
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::printfSafe("[xHCI] Max slots: %llu\n\r", controller->max_slots_enabled);
+            Log::printf("[xHCI] Max slots: %llu\n\r", controller->max_slots_enabled);
         }
 
         // program the DCBAAP
         if (!controller->ConfigureDCBAAP()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::putsSafe("[xHCI] Failed to configure DCBAAP\n\r");
+                Log::puts("[xHCI] Failed to configure DCBAAP\n\r");
             }
 
             Release(controller);
@@ -931,13 +931,13 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] DCBAAP configured\n\r");
+            Log::puts("[xHCI] DCBAAP configured\n\r");
         }
 
         // program the CRCR
         if (!controller->ConfigureCommandRing()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::putsSafe("[xHCI] Failed to configure command ring\n\r");
+                Log::puts("[xHCI] Failed to configure command ring\n\r");
             }
 
             Release(controller);
@@ -945,13 +945,13 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] Command ring configured\n\r");
+            Log::puts("[xHCI] Command ring configured\n\r");
         }
 
         // program the event ring
         if (!controller->ConfigureEventRing()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::putsSafe("[xHCI] Failed to configure event ring\n\r");
+                Log::puts("[xHCI] Failed to configure event ring\n\r");
             }
 
             Release(controller);
@@ -959,13 +959,13 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] Event ring configured\n\r");
+            Log::puts("[xHCI] Event ring configured\n\r");
         }
 
         // allocate scratchpad buffers
         if (!controller->ConfigureScratchpad()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::putsSafe("[xHCI] Failed to configure scratchpad buffers\n\r");
+                Log::puts("[xHCI] Failed to configure scratchpad buffers\n\r");
             }
 
             Release(controller);
@@ -973,7 +973,7 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] Scratchpad buffers initialized\n\r");
+            Log::puts("[xHCI] Scratchpad buffers initialized\n\r");
         }
 
         // Program the primary interrupter
@@ -1022,7 +1022,7 @@ namespace Devices::USB::xHCI {
         Interrupts::RegisterIRQ(controller->interrupt_vector, controller);
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] Interrupts configured\n\r");
+            Log::puts("[xHCI] Interrupts configured\n\r");
         }
 
         // turn on the controller
@@ -1031,7 +1031,7 @@ namespace Devices::USB::xHCI {
         controller->interface.EnableBusMaster();
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] Host online\n\r");
+            Log::puts("[xHCI] Host online\n\r");
         }
 
         if (!controller->ConfigurePortVersions()) {
@@ -1040,7 +1040,7 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] Configured USB port versions\n\r");
+            Log::puts("[xHCI] Configured USB port versions\n\r");
         }
 
         // wait 200 ms to let the controller initialize itself
@@ -1053,7 +1053,7 @@ namespace Devices::USB::xHCI {
 
         if (!updaterTask.HasValue()) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::putsSafe("[xHCI] Failed to create port updater task\n\r");
+                Log::puts("[xHCI] Failed to create port updater task\n\r");
             }
 
             Release(controller);
@@ -1063,7 +1063,7 @@ namespace Devices::USB::xHCI {
         controller->port_updater_task_id = Self().GetTaskManager().AddTask(updaterTask.GetValue());
         if (controller->port_updater_task_id == 0) {
             if constexpr (Debug::DEBUG_USB_ERRORS) {
-                Log::putsSafe("[xHCI] Failed to schedule port updater task\n\r");
+                Log::puts("[xHCI] Failed to schedule port updater task\n\r");
             }
 
             Release(controller);
@@ -1071,7 +1071,7 @@ namespace Devices::USB::xHCI {
         }
 
         if constexpr (Debug::DEBUG_USB_INFO) {
-            Log::putsSafe("[xHCI] Port updater task configured\n\r");
+            Log::puts("[xHCI] Port updater task configured\n\r");
         }
 
         return controller;

@@ -36,7 +36,7 @@
 
 #include <sched/Self.hpp>
 
-#include <screen/Log.hpp>
+#include <screen/Text.hpp>
 
 namespace {
     static constexpr size_t PAGE_SIZE       = Shared::Memory::PAGE_SIZE;
@@ -138,7 +138,7 @@ namespace {
                 }, filename);
 
                 if (parentResponse.CheckError()) {
-                    Log::putsSafe("[SHELL] Failed to open parent directory\n\r");
+                    TextScreen::puts("[SHELL] Failed to open parent directory\n\r");
                 }
                 else {
                     currentDirectory = parentResponse.GetValue();
@@ -206,7 +206,7 @@ namespace {
         void OnBackspace() {
             if (position > 0) {
                 buffer[--position] = '\0';
-                Log::putcSafe('\b');
+                TextScreen::putc('\b');
             }
         }
 
@@ -215,8 +215,8 @@ namespace {
         }
 
         void DisplayPrompt() const {
-            Log::putsSafe(context.GetDisplayedPath());
-            Log::putsSafe("> ");
+            TextScreen::puts(context.GetDisplayedPath());
+            TextScreen::puts("> ");
         }
 
         void OnKeyEvent(const KeyPacket& pkt) {
@@ -289,13 +289,13 @@ namespace {
 
                 if (c != '\0' && c != '\n') {
                     AppendChar(c);
-                    Log::putcSafe(c);
+                    TextScreen::putc(c);
                 }
                 else if (c == '\n') {
-                    Log::putsSafe("\n\r");
+                    TextScreen::puts("\n\r");
 
                     if (IsOverflowing()) {
-                        Log::putsSafe("[SHELL] Command too long.\n\r");
+                        TextScreen::puts("[SHELL] Command too long.\n\r");
                     }
                     else {
                         if (executeCallback != nullptr) {
@@ -323,7 +323,7 @@ namespace {
 
         if (cmd.length > 0) {
             if (cmd.length == 5 && Utils::memcmp(cmd_string, "clear", 5) == 0) {
-                Log::clear();
+                TextScreen::clear();
             }
             else if (cmd.length == 4 && Utils::memcmp(cmd_string, "list", 4) == 0) {
                 static constexpr size_t ELEMENTS_PER_BLOCK = 64;
@@ -333,7 +333,7 @@ namespace {
                 );
 
                 if (buffer == nullptr) {
-                    Log::putsSafe("[SHELL] Failed to allocate memory for directory entries\n\r");
+                    TextScreen::puts("[SHELL] Failed to allocate memory for directory entries\n\r");
                     return;
                 }
 
@@ -343,7 +343,7 @@ namespace {
                     response = context.GetCurrentDirectory()->List(buffer, ELEMENTS_PER_BLOCK);
 
                     if (response.CheckError()) {
-                        Log::printfSafe("[SHELL] Failed to list current directory (error %d)\n\r", static_cast<int>(response.GetError()));
+                        TextScreen::printf("[SHELL] Failed to list current directory (error %d)\n\r", static_cast<int>(response.GetError()));
                         Heap::Free(buffer);
                         return;
                     }
@@ -354,9 +354,9 @@ namespace {
                         const FS::DirectoryEntry& entry = buffer[i];
                         
                         for (size_t j = 0; j < entry.NameLength; ++j) {
-                            Log::putcSafe(entry.Name[j]);
+                            TextScreen::putc(entry.Name[j]);
                         }
-                        Log::putsSafe("\n\r");
+                        TextScreen::puts("\n\r");
                     }
                 } while (response.GetValue() == ELEMENTS_PER_BLOCK);
 
@@ -364,10 +364,10 @@ namespace {
             }
             else if (cmd.length >= 4 && Utils::memcmp(cmd_string, "goto", 4) == 0) {
                 if (cmd.length <= 5) {
-                    Log::putsSafe("[SHELL] No path provided for goto command\n\r");
+                    TextScreen::puts("[SHELL] No path provided for goto command\n\r");
                 }
                 else if (cmd_string[4] != ' ') {
-                    Log::putsSafe("[SHELL] Invalid syntax for goto command\n\r");
+                    TextScreen::puts("[SHELL] Invalid syntax for goto command\n\r");
                 }
                 else {
                     const char* path = cmd_string + 5;
@@ -390,17 +390,17 @@ namespace {
 
                     if (response.CheckError()) {
                         if (response.GetError() == FS::Status::NOT_FOUND) {
-                            Log::putsSafe("[SHELL] No such directory exists\n\r");
+                            TextScreen::puts("[SHELL] No such directory exists\n\r");
                         }
                         else {
-                            Log::putsSafe("[SHELL] Failed to find directory entry for goto command\n\r");
+                            TextScreen::puts("[SHELL] Failed to find directory entry for goto command\n\r");
                         }
                     }
                     else {
                         kern::shared_ptr<FS::IFNode> node = response.GetValue();
 
                         if (!node || !node->IsDirectory()) {
-                            Log::putsSafe("[SHELL] The specified path is not a valid directory\n\r");
+                            TextScreen::puts("[SHELL] The specified path is not a valid directory\n\r");
                         }
                         else {
                             context.OpenSubdirectory(node, path, path_length);
@@ -409,9 +409,9 @@ namespace {
                 }
             }
             else {
-                Log::putsSafe("[SHELL] Unknown command: ");
-                Log::putsSafe(cmd_string);
-                Log::putsSafe("\n\r");
+                TextScreen::puts("[SHELL] Unknown command: ");
+                TextScreen::puts(cmd_string);
+                TextScreen::puts("\n\r");
             }
         }
     }
@@ -420,7 +420,7 @@ namespace {
 namespace Services {
     namespace Shell {
         void Entry() {
-            Log::putsSafe("[SHELL] Initializing shell...\n\r");
+            TextScreen::puts("[SHELL] Initializing shell...\n\r");
 
             static constexpr char keyboardBufferPath[] = "//Devices/keyboard";
             static constexpr FS::DirectoryEntry keyboardBufferEntry {
@@ -431,7 +431,7 @@ namespace Services {
             const auto response = Kernel::Exports.vfs->Open(keyboardBufferEntry);
 
             if (response.CheckError()) {
-                Log::printfSafe("Error code: %d\n\r", static_cast<int>(response.GetError()));
+                TextScreen::printf("Error code: %d\n\r", static_cast<int>(response.GetError()));
                 Panic::PanicShutdown("(SHELL) COULD NOT OPEN KEYBOARD BUFFER\n\r");
             }
 
@@ -453,7 +453,7 @@ namespace Services {
 
             inputBuffer.SetExecuteCallback(OnExecute);
 
-            Log::putsSafe("[SHELL] Kernel shell initialized\n\r");
+            TextScreen::puts("[SHELL] Kernel shell initialized\n\r");
             inputBuffer.DisplayPrompt();
 
             while (true) {
@@ -462,7 +462,7 @@ namespace Services {
                 const auto v = keyboardBuffer->Read(0, sizeof(packet), reinterpret_cast<uint8_t*>(&packet));
 
                 if (v.CheckError()) {
-                    Log::putsSafe("Error reading\n\r");
+                    TextScreen::puts("Error reading\n\r");
                 }
                 else {
                     if (v.GetValue() > 0) {

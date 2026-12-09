@@ -29,7 +29,7 @@
 
 #include <mm/Heap.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace Devices::Storage::SCSI {
     Optional<Driver::CapacityInformation> Driver::ReadCapacity10() {
@@ -51,7 +51,7 @@ namespace Devices::Storage::SCSI {
 
         if (!controller->SendCommand(payload).IsSuccess()) {
             if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                Log::printfSafe("[SCSI] Failed to send READ CAPACITY(10) command for LUN %d\n\r", lun);
+                Log::printf("[SCSI] Failed to send READ CAPACITY(10) command for LUN %d\n\r", lun);
             }
 
             return Optional<CapacityInformation>();
@@ -79,7 +79,7 @@ namespace Devices::Storage::SCSI {
 
         if (!controller->SendCommand(payload).IsSuccess()) {
             if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                Log::printfSafe("[SCSI] Failed to send READ CAPACITY(16) command for LUN %d\n\r", lun);
+                Log::printf("[SCSI] Failed to send READ CAPACITY(16) command for LUN %d\n\r", lun);
             }
 
             return Optional<CapacityInformation>();
@@ -113,7 +113,7 @@ namespace Devices::Storage::SCSI {
 
         if (transferSize > controller->GetMaxDataTransferLength()) {
             if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                Log::printfSafe("[SCSI] Read transfer size too large for LUN %d: %d bytes\n\r", lun, transferSize);
+                Log::printf("[SCSI] Read transfer size too large for LUN %d: %d bytes\n\r", lun, transferSize);
             }
 
             return Failure();
@@ -122,7 +122,7 @@ namespace Devices::Storage::SCSI {
         if (!use_extended_methods) {
             if (blocksCount > 0xFFFF) {
                 if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                    Log::printfSafe("[SCSI] Read blocks count too large for READ(10) command for LUN %d: %d blocks\n\r", lun, blocksCount);
+                    Log::printf("[SCSI] Read blocks count too large for READ(10) command for LUN %d: %d blocks\n\r", lun, blocksCount);
                 }
 
                 return Failure();
@@ -152,7 +152,7 @@ namespace Devices::Storage::SCSI {
 
             if (!controller->SendCommand(payload).IsSuccess()) {
                 if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                    Log::printfSafe("[SCSI] Failed to send READ(10) command for LUN %d\n\r", lun);
+                    Log::printf("[SCSI] Failed to send READ(10) command for LUN %d\n\r", lun);
                 }
 
                 return Failure();
@@ -161,7 +161,7 @@ namespace Devices::Storage::SCSI {
         else {
             if (blocksCount > 0xFFFFFFFF) {
                 if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                    Log::printfSafe("[SCSI] Read blocks count too large for READ(16) command for LUN %d: %d blocks\n\r", lun, blocksCount);
+                    Log::printf("[SCSI] Read blocks count too large for READ(16) command for LUN %d: %d blocks\n\r", lun, blocksCount);
                 }
 
                 return Failure();
@@ -197,7 +197,7 @@ namespace Devices::Storage::SCSI {
 
             if (!controller->SendCommand(payload).IsSuccess()) {
                 if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                    Log::printfSafe("[SCSI] Failed to send READ(16) command for LUN %d\n\r", lun);
+                    Log::printf("[SCSI] Failed to send READ(16) command for LUN %d\n\r", lun);
                 }
 
                 return Failure();
@@ -212,7 +212,7 @@ namespace Devices::Storage::SCSI {
 
         if (transferSize > controller->GetMaxDataTransferLength()) {
             if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                Log::printfSafe("[SCSI] Read transfer size too large for LUN %d: %d bytes\n\r", lun, transferSize);
+                Log::printf("[SCSI] Read transfer size too large for LUN %d: %d bytes\n\r", lun, transferSize);
             }
 
             return Failure();
@@ -221,7 +221,7 @@ namespace Devices::Storage::SCSI {
         if (!use_extended_methods) {
             if (blocksCount > 0xFFFF) {
                 if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                    Log::printfSafe("[SCSI] Write blocks count too large for WRITE(10) command for LUN %d: %d blocks\n\r", lun, blocksCount);
+                    Log::printf("[SCSI] Write blocks count too large for WRITE(10) command for LUN %d: %d blocks\n\r", lun, blocksCount);
                 }
 
                 return Failure();
@@ -251,7 +251,7 @@ namespace Devices::Storage::SCSI {
 
             if (!controller->SendCommand(payload).IsSuccess()) {
                 if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                    Log::printfSafe("[SCSI] Failed to send WRITE(10) command for LUN %d\n\r", lun);
+                    Log::printf("[SCSI] Failed to send WRITE(10) command for LUN %d\n\r", lun);
                 }
 
                 return Failure();
@@ -260,7 +260,7 @@ namespace Devices::Storage::SCSI {
         else {
             if (blocksCount > 0xFFFFFFFF) {
                 if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                    Log::printfSafe("[SCSI] Write blocks count too large for WRITE(16) command for LUN %d: %d blocks\n\r", lun, blocksCount);
+                    Log::printf("[SCSI] Write blocks count too large for WRITE(16) command for LUN %d: %d blocks\n\r", lun, blocksCount);
                 }
 
                 return Failure();
@@ -296,7 +296,7 @@ namespace Devices::Storage::SCSI {
 
             if (!controller->SendCommand(payload).IsSuccess()) {
                 if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                    Log::printfSafe("[SCSI] Failed to send WRITE(16) command for LUN %d\n\r", lun);
+                    Log::printf("[SCSI] Failed to send WRITE(16) command for LUN %d\n\r", lun);
                 }
 
                 return Failure();
@@ -311,7 +311,7 @@ namespace Devices::Storage::SCSI {
 
         if (!driver) {
             if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                Log::printfSafe("[SCSI] Failed to allocate memory for driver of LUN %d\n\r", lun);
+                Log::printf("[SCSI] Failed to allocate memory for driver of LUN %d\n\r", lun);
             }
 
             return {};
@@ -330,7 +330,7 @@ namespace Devices::Storage::SCSI {
 
         if (!capacity.HasValue()) {
             if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                Log::printfSafe("[SCSI] Failed to read capacity information for LUN %d\n\r", lun);
+                Log::printf("[SCSI] Failed to read capacity information for LUN %d\n\r", lun);
             }
 
             return Failure();
@@ -340,7 +340,7 @@ namespace Devices::Storage::SCSI {
         
         if (this->capacity.blocksCount == 0 || this->capacity.blockSize == 0) {
             if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                Log::printfSafe("[SCSI] Invalid capacity information read for LUN %d: blocks count = %d, block size = %d\n\r", lun, this->capacity.blocksCount, this->capacity.blockSize);
+                Log::printf("[SCSI] Invalid capacity information read for LUN %d: blocks count = %d, block size = %d\n\r", lun, this->capacity.blocksCount, this->capacity.blockSize);
             }
 
             return Failure();
@@ -351,7 +351,7 @@ namespace Devices::Storage::SCSI {
 
         if (!device) {
             if constexpr (Debug::DEBUG_SCSI_ERRORS) {
-                Log::printfSafe("[SCSI] Failed to add block device for LUN %d\n\r", lun);
+                Log::printf("[SCSI] Failed to add block device for LUN %d\n\r", lun);
             }
 
             return Failure();

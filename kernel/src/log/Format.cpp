@@ -16,7 +16,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
+#include <screen/Text.hpp>
 
 namespace {
     enum class length_modifier {
@@ -171,13 +172,48 @@ namespace {
             *_len = precision;
         }
     }
-}
 
-namespace Log {
-    void vprintf(const char* format, va_list vlist) {
+    class FormatBuffer {
+    private:
+        char buffer[Log::MAX_MESSAGE_SIZE + 1] = { 0 };
+        size_t size = 0;
+
+    public:
+        bool is_full() const {
+            return size >= Log::MAX_MESSAGE_SIZE;
+        }
+
+        void flush_c(char c) {
+            if (size < Log::MAX_MESSAGE_SIZE) {
+                buffer[size++] = c;
+            }
+        }
+
+        void flush_s(const char* message) {
+            if (message != nullptr) {
+                while (size < Log::MAX_MESSAGE_SIZE && *message != '\0') {
+                    buffer[size] = *message;
+                    ++size;
+                    ++message;
+                }
+            }
+        }
+
+        void log() const {
+            Log::puts(buffer);
+        }
+
+        void display() const {
+            TextScreen::blitText(buffer, size);
+        }
+    };
+
+    static void vprintf_log_or_display(const char* format, va_list vlist, bool log) {
         char c;
 
-        while (*format != '\0') {
+        FormatBuffer format_buffer;
+
+        while (*format != '\0' && !format_buffer.is_full()) {
             c = *format++;
 
             if (c == '%' && *format != '%') {
@@ -345,17 +381,18 @@ namespace Log {
                         }
 
                         if (left_justify) {
-                            Log::putc(buffer);
+                            format_buffer.flush_c(buffer);
                             
                             for (intmax_t i = 0; i < minimum_field_size - 1; ++i) {
-                                Log::putc(' ');
+                                format_buffer.flush_c(' ');
                             }
                         }
                         else {
                             for (intmax_t i = 0; i < minimum_field_size - 1; ++i) {
-                                Log::putc(' ');
+                                format_buffer.flush_c(' ');
                             }
-                            Log::putc(buffer);
+
+                            format_buffer.flush_c(buffer);
                         }
 
                         break;
@@ -369,11 +406,11 @@ namespace Log {
 
                                 if (left_justify) {
                                     while (*s != '\0') {
-                                        Log::putc(*s++);
+                                        format_buffer.flush_c(*s++);
                                         ++length;
                                     }
                                     for (intmax_t i = 0; i < minimum_field_size - length; ++i) {
-                                        Log::putc(' ');
+                                        format_buffer.flush_c(' ');
                                     }
                                 }
                                 else {
@@ -382,9 +419,10 @@ namespace Log {
                                     length = static_cast<intmax_t>(tmp - s) - 1;
 
                                     for (intmax_t i = 0; i < minimum_field_size - length; ++i) {
-                                        Log::putc(' ');
+                                        format_buffer.flush_c(' ');
                                     }
-                                    Log::puts(s);
+
+                                    format_buffer.flush_s(s);
                                 }
 
                                 break;
@@ -395,11 +433,12 @@ namespace Log {
 
                                 if (left_justify) {
                                     while (*s != '\0') {
-                                        Log::putc(*s++);
+                                        format_buffer.flush_c(*s++);
                                         ++length;
                                     }
+
                                     for (intmax_t i = 0; i < minimum_field_size - length; ++i) {
-                                        Log::putc(' ');
+                                        format_buffer.flush_c(' ');
                                     }
                                 }
                                 else {
@@ -408,9 +447,10 @@ namespace Log {
                                     length = tmp - s - 1;
 
                                     for (intmax_t i = 0; minimum_field_size - length; ++i) {
-                                        Log::putc(' ');
+                                        format_buffer.flush_c(' ');
                                     }
-                                    Log::puts(s);
+
+                                    format_buffer.flush_s(s);
                                 }
 
                                 break;
@@ -449,13 +489,13 @@ namespace Log {
                         (void)leading_zeroes; // remove warning
 
                         if (force_sign && number >= 0) {
-                            Log::putc('+');
+                            format_buffer.flush_c('+');
                         }
                         else if (prepend_space && number >= 0) {
-                            Log::putc(' ');
+                            format_buffer.flush_c(' ');
                         }
 
-                        Log::puts(number_buffer);
+                        format_buffer.flush_s(number_buffer);
 
                         break;
                     }
@@ -486,10 +526,10 @@ namespace Log {
                         /// TODO: Add support for variable field length
 
                         if (alternative_conv) {
-                            Log::putc('0');
+                            format_buffer.flush_c('0');
                         }
 
-                        Log::puts(number_buffer);
+                        format_buffer.flush_s(number_buffer);
 
                         break;
                     }
@@ -529,10 +569,10 @@ namespace Log {
                         /// TODO: Add support for variable field length
 
                         if (alternative_conv && number != 0) {
-                            Log::puts("0x");
+                            format_buffer.flush_s("0x");
                         }
 
-                        Log::puts(number_buffer);
+                        format_buffer.flush_s(number_buffer);
 
                         break;
                     }
@@ -563,23 +603,51 @@ namespace Log {
 
                         /// TODO: Add support for variable field length
 
-                        Log::puts(number_buffer);
+                        format_buffer.flush_s(number_buffer);
 
                         break;
                     }
                 }
             }
             else {
-                Log::putc(c);
+                format_buffer.flush_c(c);
             }
         }
+
+        if (log) {
+            format_buffer.log();
+        }
+        else {
+            format_buffer.display();
+        }
+    }
+}
+
+namespace Log {
+    void vprintf(const char* format, va_list vlist) {
+        vprintf_log_or_display(format, vlist, true);
     }
     
     void printf(const char* format, ...) {
         va_list args;
         va_start(args, format);
 
-        vprintf(format, args);
+        Log::vprintf(format, args);
+
+        va_end(args);
+    }
+}
+
+namespace TextScreen {
+    void vprintf(const char* format, va_list vlist) {
+        vprintf_log_or_display(format, vlist, false);
+    }
+
+    void printf(const char* format, ...) {
+        va_list args;
+        va_start(args, format);
+
+        TextScreen::vprintf(format, args);
 
         va_end(args);
     }

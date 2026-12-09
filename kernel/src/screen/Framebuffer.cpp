@@ -19,7 +19,6 @@
 #include <shared/memory/layout.hpp>
 
 #include <screen/Framebuffer.hpp>
-#include <screen/Log.hpp>
 
 namespace VML = Shared::Memory::Layout;
 

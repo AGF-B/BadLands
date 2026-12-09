@@ -22,7 +22,7 @@
 #include <interrupts/InterruptProvider.hpp>
 #include <interrupts/Panic.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 struct IDTDescriptor {
 	uint16_t offset0_15;
@@ -72,8 +72,7 @@ namespace {
 			providers[vector_number]->HandleIRQ(stack, error_code);
 		}
 		else {
-			Log::printf("Unhandled interrupt: vector 0x%0.2hhx\n\r", vector_number);
-			Panic::Panic("UNHANDLED INTERRUPT\n\r");
+			Panic::PanicEx("Unhandled interrupt: vector 0x%0.2hhx\n\r", vector_number);
 		}
 	}
 

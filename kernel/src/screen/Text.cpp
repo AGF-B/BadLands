@@ -18,7 +18,6 @@
 #include <shared/memory/layout.hpp>
 
 #include <screen/Framebuffer.hpp>
-#include <screen/Log.hpp>
 
 namespace {
 	static constexpr size_t GLYPH_WIDTH			= 8;
@@ -86,7 +85,7 @@ namespace {
 	}
 }
 
-namespace Log {
+namespace TextScreen {
 	void Setup() {
 		Framebuffer::Setup();
 		auto info = Framebuffer::RequestInfo();
@@ -177,6 +176,12 @@ namespace Log {
 	void puts(const char* s) {
 		while (*s != '\0') {
 			putc(*s++);
+		}
+	}
+
+	void blitText(const char* src, size_t length) {
+		for (size_t i = 0; i < length; ++i) {
+			putc(src[i]);
 		}
 	}
 

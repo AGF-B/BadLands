@@ -33,7 +33,7 @@
 #include <mm/Heap.hpp>
 #include <mm/Utils.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 #include <exports.hpp>
 
@@ -462,19 +462,19 @@ namespace Devices::Block {
                         filesystemBridge = kern::static_pointer_cast<FS::IFNode>(bridge);
                     }
                     else {
-                        Log::putsSafe("[DEV] Failed to add filesystem bridge to filesystem");
+                        Log::puts("[DEV] Failed to add filesystem bridge to filesystem");
                     }
                 }
                 else {
-                    Log::putsSafe("[DEV] Failed to allocate filesystem bridge name");
+                    Log::puts("[DEV] Failed to allocate filesystem bridge name");
                 }
             }
             else {
-                Log::putsSafe("[DEV] Failed to allocate filesystem bridge");
+                Log::puts("[DEV] Failed to allocate filesystem bridge");
             }
         }
         else {
-            Log::putsSafe("[DEV] No filesystem detected on partition");
+            Log::puts("[DEV] No filesystem detected on partition");
         }
     }
     
@@ -605,14 +605,14 @@ namespace Devices::Block {
         kern::shared_ptr<Device> device = kern::make_shared<Device>(interface, nextDeviceId++);
 
         if (!device) {
-            Log::putsSafe("[DEV] Failed to allocate block device");
+            Log::puts("[DEV] Failed to allocate block device");
             return {};
         }
 
         const auto device_name = device->GetName();
         
         if (!device_name) {
-            Log::putsSafe("[DEV] Failed to allocate block device name");
+            Log::puts("[DEV] Failed to allocate block device name");
             return {};
         }
 
@@ -620,7 +620,7 @@ namespace Devices::Block {
             .NameLength = device_name.size(),
             .Name = device_name.get()
         }, kern::static_pointer_cast<FS::IFNode>(device)) != FS::Status::SUCCESS) {
-            Log::putsSafe("[DEV] Failed to add block device to filesystem");
+            Log::puts("[DEV] Failed to add block device to filesystem");
             return {};
         }
 
@@ -650,7 +650,7 @@ namespace Devices::Block {
             auto partition_fetcher = GPTPartitionFetcher(gpt, interface->GetBlockSize(), interface.get(), 32);
             
             if (!partition_fetcher.Initialize().IsSuccess()) {
-                Log::putsSafe("Failed to initialize GPT partition fetcher");
+                Log::puts("Failed to initialize GPT partition fetcher");
                 return device;
             }
 
@@ -660,7 +660,7 @@ namespace Devices::Block {
                 auto entryOpt = partition_fetcher.Next();
 
                 if (!entryOpt.HasValue()) {
-                    Log::putsSafe("Failed to fetch GPT partition entry");
+                    Log::puts("Failed to fetch GPT partition entry");
                     return device;
                 }
 
@@ -681,7 +681,7 @@ namespace Devices::Block {
             }
 
             if (!partition_fetcher.Reset().IsSuccess()) {
-                Log::putsSafe("Failed to reset GPT partition fetcher");
+                Log::puts("Failed to reset GPT partition fetcher");
                 return device;
             }
 
@@ -694,7 +694,7 @@ namespace Devices::Block {
                 auto entryOpt = partition_fetcher.Next();
 
                 if (!entryOpt.HasValue()) {
-                    Log::putsSafe("Failed to fetch GPT partition entry");
+                    Log::puts("Failed to fetch GPT partition entry");
                     return device;
                 }
 
@@ -726,14 +726,14 @@ namespace Devices::Block {
                 );
 
                 if (!partition) {
-                    Log::putsSafe("[DEV] Failed to allocate block device partition");
+                    Log::puts("[DEV] Failed to allocate block device partition");
                     continue;
                 }
 
                 const auto partition_name = partition->GetName();
 
                 if (!partition_name) {
-                    Log::putsSafe("[DEV] Failed to allocate block device partition name");
+                    Log::puts("[DEV] Failed to allocate block device partition name");
                     continue;
                 }
                 else {
@@ -741,7 +741,7 @@ namespace Devices::Block {
                         .NameLength = partition_name.size(),
                         .Name = partition_name.get()
                     }, static_pointer_cast<FS::IFNode>(partition)) != FS::Status::SUCCESS) {
-                        Log::putsSafe("[DEV] Failed to add block device partition to filesystem");
+                        Log::puts("[DEV] Failed to add block device partition to filesystem");
                     }
                 }
 

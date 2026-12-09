@@ -34,7 +34,7 @@
 #include <mm/IOHeap.hpp>
 #include <mm/Paging.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace Devices::USB::HID {
     Driver::Driver(
@@ -166,7 +166,7 @@ namespace Devices::USB::HID {
 
         if (!extra.HasValue()) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Could not find HID descriptor in interface extra descriptors\n\r");
+                Log::printf("[HID] Could not find HID descriptor in interface extra descriptors\n\r");
             }
 
             return Optional<HIDDescriptor>();
@@ -176,7 +176,7 @@ namespace Devices::USB::HID {
 
         if (hid_descriptor_data->length < HIDDescriptor::DESCRIPTOR_SIZE) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] HID descriptor size is too small (%u bytes)\n\r", hid_descriptor_data->length);
+                Log::printf("[HID] HID descriptor size is too small (%u bytes)\n\r", hid_descriptor_data->length);
             }
 
             return Optional<HIDDescriptor>();
@@ -195,7 +195,7 @@ namespace Devices::USB::HID {
 
         if (length < static_cast<size_t>(6 + descriptor.descriptorsNumber * 3)) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] HID descriptor size is too small for %u class descriptors\n\r", descriptor.descriptorsNumber);
+                Log::printf("[HID] HID descriptor size is too small for %u class descriptors\n\r", descriptor.descriptorsNumber);
             }
 
             return Optional<HIDDescriptor>();
@@ -214,7 +214,7 @@ namespace Devices::USB::HID {
         }
 
         if constexpr (Debug::DEBUG_HID_ERRORS) {
-            Log::printfSafe("[HID] Could not find report descriptor in HID descriptor\n\r");
+            Log::printf("[HID] Could not find report descriptor in HID descriptor\n\r");
         }
 
         return Optional<HIDDescriptor>();
@@ -390,7 +390,7 @@ namespace Devices::USB::HID {
 
                 if (!global_event_wrapper.HasValue()) {
                     if constexpr (Debug::DEBUG_HID_ERRORS) {
-                        Log::printfSafe("[HID] Unsupported global item - Tag: 0x%0.2hhx, Value: 0x%0.8x\n\r", item.tag, item.value);
+                        Log::printf("[HID] Unsupported global item - Tag: 0x%0.2hhx, Value: 0x%0.8x\n\r", item.tag, item.value);
                     }
 
                     hierarchy.Release();
@@ -402,7 +402,7 @@ namespace Devices::USB::HID {
 
                 if (!HandleLocalItem(item, device).IsSuccess()) {
                     if constexpr (Debug::DEBUG_HID_ERRORS) {
-                        Log::printfSafe("[HID] Unsupported local item - Tag: 0x%0.2hhx, Value: 0x%0.8x\n\r", item.tag, item.value);
+                        Log::printf("[HID] Unsupported local item - Tag: 0x%0.2hhx, Value: 0x%0.8x\n\r", item.tag, item.value);
                     }
 
                     hierarchy.Release();
@@ -420,7 +420,7 @@ namespace Devices::USB::HID {
 
                                 if (raw == nullptr) {
                                     if constexpr (Debug::DEBUG_HID_ERRORS) {
-                                        Log::printfSafe("[HID] Could not allocate memory for Keyboard device\n\r");
+                                        Log::printf("[HID] Could not allocate memory for Keyboard device\n\r");
                                     }
 
                                     hierarchy.Release();
@@ -431,7 +431,7 @@ namespace Devices::USB::HID {
 
                                 if (!hierarchy.AddDevice(dev).IsSuccess()) {
                                     if constexpr (Debug::DEBUG_HID_ERRORS) {
-                                        Log::printfSafe("[HID] Could not add Keyboard device to hierarchy\n\r");
+                                        Log::printf("[HID] Could not add Keyboard device to hierarchy\n\r");
                                     }
                                     
                                     dev->Release();
@@ -447,7 +447,7 @@ namespace Devices::USB::HID {
                         }
                         else {
                             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                                Log::printfSafe("[HID] Unsupported generic desktop usage: 0x%0.8x\n\r", localState.usage);
+                                Log::printf("[HID] Unsupported generic desktop usage: 0x%0.8x\n\r", localState.usage);
                             }
 
                             hierarchy.Release();
@@ -456,7 +456,7 @@ namespace Devices::USB::HID {
                     }
                     else {
                         if constexpr (Debug::DEBUG_HID_ERRORS) {
-                            Log::printfSafe("[HID] Unsupported usage page: 0x%0.8x\n\r", globalState.usagePage);
+                            Log::printf("[HID] Unsupported usage page: 0x%0.8x\n\r", globalState.usagePage);
                         }
 
                         hierarchy.Release();
@@ -473,7 +473,7 @@ namespace Devices::USB::HID {
 
                 if (device == nullptr) {
                     if constexpr (Debug::DEBUG_HID_ERRORS) {
-                        Log::printfSafe(
+                        Log::printf(
                             "[HID] No device available to handle main item - Tag: 0x%0.2hhx, Value: 0x%0.8x\n\r",
                             item.tag,
                             item.value
@@ -516,7 +516,7 @@ namespace Devices::USB::HID {
                     break;
                 case FEATURE:
                     if constexpr (Debug::DEBUG_HID_ERRORS) {
-                        Log::printfSafe("[HID] Device features not yet supported\n\r");
+                        Log::printf("[HID] Device features not yet supported\n\r");
                     }
 
                     hierarchy.Release();
@@ -534,7 +534,7 @@ namespace Devices::USB::HID {
                     case 0x06: collectionType = InterfaceDevice::CollectionType::UsageModifier; break;
                     default:
                         if constexpr (Debug::DEBUG_HID_ERRORS) {
-                            Log::printfSafe("[HID] Unsupported collection type: 0x%0.2hhx\n\r", item.value);
+                            Log::printf("[HID] Unsupported collection type: 0x%0.2hhx\n\r", item.value);
                         }
 
                         hierarchy.Release();
@@ -555,7 +555,7 @@ namespace Devices::USB::HID {
                     break;
                 default:
                     if constexpr (Debug::DEBUG_HID_ERRORS) {
-                        Log::printfSafe(
+                        Log::printf(
                             "[HID] Unsupported main item - Tag: 0x%0.2hhx, Value: 0x%0.8x\n\r",
                             item.tag,
                             item.value
@@ -572,7 +572,7 @@ namespace Devices::USB::HID {
 
         if (hasMultipleDevices && !hasMultipleReports) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Unsupported single-report multiple-device configuration\n\r");
+                Log::printf("[HID] Unsupported single-report multiple-device configuration\n\r");
             }
 
             hierarchy.Release();
@@ -592,7 +592,7 @@ namespace Devices::USB::HID {
     ) {
         if (function->interfacesNumber != 1) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe(
+                Log::printf(
                     "[HID] Does not support functions that do not have exactly one interface (has %u)\n\r",
                     function->interfacesNumber
                 );
@@ -615,7 +615,7 @@ namespace Devices::USB::HID {
 
         if (buffer == nullptr) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe(
+                Log::printf(
                     "[HID] Could not allocate memory for report descriptor (size: %u bytes)\n\r",
                     hid_descriptor.reportDescriptorLength
                 );
@@ -638,7 +638,7 @@ namespace Devices::USB::HID {
             nullptr
         ).IsSuccess()) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Failed to fetch report descriptor from device\n\r");
+                Log::printf("[HID] Failed to fetch report descriptor from device\n\r");
             }
 
             IOHeap::Free(buffer);
@@ -653,7 +653,7 @@ namespace Devices::USB::HID {
 
         if (!hierarchy_wrapper.HasValue()) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Failed to parse report descriptor\n\r");
+                Log::printf("[HID] Failed to parse report descriptor\n\r");
             }
 
             IOHeap::Free(buffer);
@@ -661,7 +661,7 @@ namespace Devices::USB::HID {
         }
 
         if constexpr (Debug::DEBUG_HID_INFO) {
-            Log::printfSafe("[HID] Successfully parsed report descriptor\n\r");
+            Log::printf("[HID] Successfully parsed report descriptor\n\r");
         }
 
         IOHeap::Free(buffer);
@@ -670,7 +670,7 @@ namespace Devices::USB::HID {
 
         if (!SetConfiguration(*device, configuration_value).IsSuccess()) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Could not set device configuration to %u\n\r", configuration_value);
+                Log::printf("[HID] Could not set device configuration to %u\n\r", configuration_value);
             }
 
             hierarchy.Release();
@@ -685,7 +685,7 @@ namespace Devices::USB::HID {
                 
                 if (!ConfigureEndpoint(*device, endpoint).IsSuccess()) {
                     if constexpr (Debug::DEBUG_HID_ERRORS) {
-                        Log::printfSafe("[HID] Could not configure endpoint 0x%0.2hhx\n\r", endpoint.endpointAddress);
+                        Log::printf("[HID] Could not configure endpoint 0x%0.2hhx\n\r", endpoint.endpointAddress);
                     }
 
                     hierarchy.Release();
@@ -693,7 +693,7 @@ namespace Devices::USB::HID {
                 }
 
                 if constexpr (Debug::DEBUG_HID_INFO) {
-                    Log::printfSafe("[HID] Configured endpoint 0x%0.2hhx\n\r", endpoint.endpointAddress);
+                    Log::printf("[HID] Configured endpoint 0x%0.2hhx\n\r", endpoint.endpointAddress);
                 }
             }
 
@@ -705,7 +705,7 @@ namespace Devices::USB::HID {
 
         if (reportBuffer == nullptr) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Could not allocate memory for report buffer\n\r");
+                Log::printf("[HID] Could not allocate memory for report buffer\n\r");
             }
 
             hierarchy.Release();
@@ -721,7 +721,7 @@ namespace Devices::USB::HID {
 
         if (!hid_driver) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Could not allocate memory for HID device\n\r");
+                Log::printf("[HID] Could not allocate memory for HID device\n\r");
             }
 
             hierarchy_wrapper.GetValue().Release();
@@ -752,7 +752,7 @@ namespace Devices::USB::HID {
 
         if (interrupt_in_ep_address == 0) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Could not find interrupt IN endpoint in interface\n\r");
+                Log::printf("[HID] Could not find interrupt IN endpoint in interface\n\r");
             }
 
             return Failure();
@@ -762,7 +762,7 @@ namespace Devices::USB::HID {
 
         if (endpoint_ring == nullptr) {
             if constexpr (Debug::DEBUG_HID_ERRORS) {
-                Log::printfSafe("[HID] Could not get transfer ring for interrupt IN endpoint 0x%0.2hhx\n\r", interrupt_in_ep_address);
+                Log::printf("[HID] Could not get transfer ring for interrupt IN endpoint 0x%0.2hhx\n\r", interrupt_in_ep_address);
             }
             
             return Failure();

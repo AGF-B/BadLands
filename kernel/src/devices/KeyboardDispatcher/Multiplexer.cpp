@@ -33,7 +33,7 @@
 #include <mm/Heap.hpp>
 #include <mm/Utils.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace {
 	static class KeyboardOwner : public FS::Owner {} keyboard_owner;
@@ -55,6 +55,7 @@ namespace {
 	public:
 		GenericKeyboardBuffer(uint8_t* buffer) : FS::File(&keyboard_owner), buffer {buffer}, location{0}, available_packets_count{0} {
 			static_assert(BUFFER_SIZE % PACKET_SIZE == 0);
+			static_assert(BUFFER_SIZE > PACKET_SIZE);
 		}
 
 		virtual FS::Response<size_t> Read([[maybe_unused]] size_t offset, size_t count, uint8_t* buffer) final {
@@ -123,7 +124,7 @@ namespace {
 
 namespace Devices::KeyboardDispatcher {
 	kern::shared_ptr<FS::IFNode> Initialize(const kern::shared_ptr<FS::IFNode>& deviceInterface) {
-		Log::putsSafe("[GENKBD] Initializing generic keyboard multiplexer...\n\r");
+		Log::puts("[GENKBD] Initializing generic keyboard multiplexer...\n\r");
 
 		static constexpr size_t bufferSize = 0x800 * sizeof(BasicKeyPacket);
 
@@ -155,7 +156,7 @@ namespace Devices::KeyboardDispatcher {
 			Panic::PanicShutdown("(GENKBD) COULD NOT ADD KEYBOARD MULTIPLEXER TO VFS\n\r");
 		}
 
-		Log::putsSafe("[GENKBD] Generic keyboard multiplexer created\n\r");
+		Log::puts("[GENKBD] Generic keyboard multiplexer created\n\r");
 
 		return kern::static_pointer_cast<FS::IFNode>(multiplexer);
 	}

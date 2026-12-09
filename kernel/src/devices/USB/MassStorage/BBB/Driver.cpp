@@ -35,7 +35,7 @@
 
 #include <sched/Self.hpp>
 
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 namespace Devices::USB::MassStorage::BBB {
     Driver::Driver(
@@ -97,11 +97,11 @@ namespace Devices::USB::MassStorage::BBB {
         uint8_t configurationValue,
         const xHCI::Device::FunctionDescriptor* function
     ) {
-        Log::printfSafe("[BBB] Attempting to initialize bulk-only transport mass storage controller (configuration value: %d)\n\r", configurationValue);
+        Log::printf("[BBB] Attempting to initialize bulk-only transport mass storage controller (configuration value: %d)\n\r", configurationValue);
         
         if (!SendRequest(*device, 0x21, 0xFF, 0, function->interfaces->interfaceNumber, 0, nullptr, nullptr).IsSuccess()) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::printfSafe("[BBB] Failed to perform bulk-only reset on mass storage controller\r\n");
+                Log::printf("[BBB] Failed to perform bulk-only reset on mass storage controller\r\n");
             }
 
             return {};
@@ -117,7 +117,7 @@ namespace Devices::USB::MassStorage::BBB {
             }
             else {
                 if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                    Log::printfSafe("[BBB] Failed to get max LUN from mass storage controller\r\n");
+                    Log::printf("[BBB] Failed to get max LUN from mass storage controller\r\n");
                 }
 
                 return {};
@@ -126,7 +126,7 @@ namespace Devices::USB::MassStorage::BBB {
 
         if (!SetConfiguration(*device, configurationValue).IsSuccess()) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::printfSafe("[BBB] Could not configure endpoint 0x%0.2hhx\n\r", configurationValue);
+                Log::printf("[BBB] Could not configure endpoint 0x%0.2hhx\n\r", configurationValue);
             }
 
             return {};
@@ -143,14 +143,14 @@ namespace Devices::USB::MassStorage::BBB {
                 
                 if (!ConfigureEndpoint(*device, endpoint).IsSuccess()) {
                     if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                        Log::printfSafe("[BBB] Could not configure endpoint 0x%0.2hhx\n\r", endpoint.endpointAddress);
+                        Log::printf("[BBB] Could not configure endpoint 0x%0.2hhx\n\r", endpoint.endpointAddress);
                     }
 
                     return {};
                 }
 
                 if constexpr (Debug::DEBUG_BBB_INFO) {
-                    Log::printfSafe("[BBB] Configured endpoint 0x%0.2hhx\n\r", endpoint.endpointAddress);
+                    Log::printf("[BBB] Configured endpoint 0x%0.2hhx\n\r", endpoint.endpointAddress);
                 }
 
                 if (endpoint.endpointType == xHCI::EndpointType::BulkIn && bulk_in_ep == 0) {
@@ -166,7 +166,7 @@ namespace Devices::USB::MassStorage::BBB {
 
         if (bulk_in_ep == 0 || bulk_out_ep == 0) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::putsSafe("[BBB] Could not find required bulk IN and OUT endpoints\n\r");
+                Log::puts("[BBB] Could not find required bulk IN and OUT endpoints\n\r");
             }
 
             return {};
@@ -176,7 +176,7 @@ namespace Devices::USB::MassStorage::BBB {
 
         if (phys_io_buffer == nullptr) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::putsSafe("[BBB] Failed to allocate physical memory for I/O buffer\n\r");
+                Log::puts("[BBB] Failed to allocate physical memory for I/O buffer\n\r");
             }
 
             return {};
@@ -195,7 +195,7 @@ namespace Devices::USB::MassStorage::BBB {
             PhysicalMemory::Free2MB(phys_io_buffer);
 
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::putsSafe("[BBB] Failed to map virtual memory for I/O buffer\n\r");
+                Log::puts("[BBB] Failed to map virtual memory for I/O buffer\n\r");
             }
 
             return {};
@@ -208,7 +208,7 @@ namespace Devices::USB::MassStorage::BBB {
 
         if (!storage_info.drivers) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::printfSafe("[BBB] Failed to allocate memory for storage drivers (max LUN: %d)\n\r", max_lun);
+                Log::printf("[BBB] Failed to allocate memory for storage drivers (max LUN: %d)\n\r", max_lun);
             }
 
             VirtualMemory::UnmapGeneralPages(io_buffer, 1);
@@ -230,7 +230,7 @@ namespace Devices::USB::MassStorage::BBB {
 
         if (!driver) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::printfSafe("[BBB] Failed to allocate memory for bulk-only transport driver\n\r");
+                Log::printf("[BBB] Failed to allocate memory for bulk-only transport driver\n\r");
             }
 
             VirtualMemory::UnmapGeneralPages(io_buffer, 1);
@@ -241,7 +241,7 @@ namespace Devices::USB::MassStorage::BBB {
 
         static constexpr uint8_t TRANSPARENT_SCSI_USB_SUBCLASS = 0x06;
 
-        Log::printfSafe("[BBB] Mass storage controller has max LUN %d\n\r", max_lun);
+        Log::printf("[BBB] Mass storage controller has max LUN %d\n\r", max_lun);
 
         for (size_t i = 0; i <= max_lun; ++i) {
             switch (function->functionSubClass) {
@@ -253,7 +253,7 @@ namespace Devices::USB::MassStorage::BBB {
 
                     if (!scsi_driver) {
                         if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                            Log::printfSafe("[BBB] Failed to create SCSI driver for LUN %d\n\r", i);
+                            Log::printf("[BBB] Failed to create SCSI driver for LUN %d\n\r", i);
                         }
                     }
                     else {
@@ -264,7 +264,7 @@ namespace Devices::USB::MassStorage::BBB {
                 }
                 default: {
                     if constexpr (Debug::DEBUG_BBB_INFO) {
-                        Log::printfSafe("[BBB] Unsupported mass storage subclass 0x%0.2hhx for LUN %d\n\r", function->functionSubClass, i);
+                        Log::printf("[BBB] Unsupported mass storage subclass 0x%0.2hhx for LUN %d\n\r", function->functionSubClass, i);
                     }
 
                     break;
@@ -279,7 +279,7 @@ namespace Devices::USB::MassStorage::BBB {
         }
 
         if constexpr (Debug::DEBUG_BBB_ERRORS) {
-            Log::putsSafe("[BBB] No compatible storage drivers could be created for any of the LUNs\n\r");
+            Log::puts("[BBB] No compatible storage drivers could be created for any of the LUNs\n\r");
         }
 
         driver->Release();
@@ -303,7 +303,7 @@ namespace Devices::USB::MassStorage::BBB {
             if (driver) {
                 if (!driver->PostInitialization(driver).IsSuccess()) {
                     if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                        Log::printfSafe("[BBB] Post-initialization failed for storage driver of LUN %d\n\r", i);
+                        Log::printf("[BBB] Post-initialization failed for storage driver of LUN %d\n\r", i);
                     }
 
                     return Failure();
@@ -366,7 +366,7 @@ namespace Devices::USB::MassStorage::BBB {
 
         if (!SendNormalBuffer(cbw.SIZE, endpoints_info.bulkOut, false).IsSuccess()) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::putsSafe("[BBB] Failed to send CBW\r\n");
+                Log::puts("[BBB] Failed to send CBW\r\n");
             }
             while (1);
             return Failure();
@@ -376,7 +376,7 @@ namespace Devices::USB::MassStorage::BBB {
             if (payload.isInputTransfer) {
                 if (!SendNormalBuffer(payload.dataLength, endpoints_info.bulkIn, true).IsSuccess()) {
                     if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                        Log::putsSafe("[BBB] Failed to receive data buffer\r\n");
+                        Log::puts("[BBB] Failed to receive data buffer\r\n");
                     }
 
                     return Failure();
@@ -389,7 +389,7 @@ namespace Devices::USB::MassStorage::BBB {
 
                 if (!SendNormalBuffer(payload.dataLength, endpoints_info.bulkOut, false).IsSuccess()) {
                     if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                        Log::putsSafe("[BBB] Failed to send data buffer\r\n");
+                        Log::puts("[BBB] Failed to send data buffer\r\n");
                     }
 
                     return Failure();
@@ -401,7 +401,7 @@ namespace Devices::USB::MassStorage::BBB {
 
         if (!SendNormalBuffer(csw.SIZE, endpoints_info.bulkIn, true).IsSuccess()) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::putsSafe("[BBB] Failed to receive CSW\r\n");
+                Log::puts("[BBB] Failed to receive CSW\r\n");
             }
 
             return Failure();
@@ -411,21 +411,21 @@ namespace Devices::USB::MassStorage::BBB {
 
         if (csw.signature != CSW::SIGNATURE) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::putsSafe("[BBB] Invalid CSW signature received for command\r\n");
+                Log::puts("[BBB] Invalid CSW signature received for command\r\n");
             }
 
             return Failure();
         }
         else if (csw.tag != cbw.tag) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::putsSafe("[BBB] Mismatching tag in CSW received for command\r\n");
+                Log::puts("[BBB] Mismatching tag in CSW received for command\r\n");
             }
 
             return Failure();
         }
         else if (csw.status != 0) {
             if constexpr (Debug::DEBUG_BBB_ERRORS) {
-                Log::printfSafe("[BBB] Command failed with status 0x%0.2hhx\r\n", csw.status);
+                Log::printf("[BBB] Command failed with status 0x%0.2hhx\r\n", csw.status);
             }
 
             return Failure();

@@ -21,7 +21,7 @@
 #include <interrupts/APIC.hpp>
 #include <interrupts/Panic.hpp>
 #include <mm/VirtualMemory.hpp>
-#include <screen/Log.hpp>
+#include <log/Log.hpp>
 
 #pragma pack(push)
 #pragma pack(1)
@@ -149,7 +149,7 @@ namespace PCI {
                 if (device_ecam->VendorID != 0xFFFF) {
                     if (device_ecam->BaseClassCode == 12 && device_ecam->SubclassCode == 3) {
                         if (device_ecam->ProgrammingInterface == 0x30) {
-                            Log::printfSafe("[PCIE] Found USB xHCI controller at bus=%u,device=%u\n\r", bus, device);
+                            Log::printf("[PCIE] Found USB xHCI controller at bus=%u,device=%u\n\r", bus, device);
 
                             auto* ptr = Devices::USB::xHCI::Controller::Initialize(
                                 bus,
@@ -159,7 +159,7 @@ namespace PCI {
                             );
 
                             if (ptr == nullptr) {
-                                Log::putsSafe("[PCIE] USB xHCI controller initialization failed\n\r");
+                                Log::puts("[PCIE] USB xHCI controller initialization failed\n\r");
                             }
                         }
                     }
@@ -178,7 +178,7 @@ namespace PCI {
                             }
 
                             if (function_ecam->VendorID != 0xFFFF) {
-                                Log::printfSafe(
+                                Log::printf(
                                     "[PCIE] Function found (class=%u,subclass=%u,pi=%u,bus=%u,device=%u,function=%u)\n\r",
                                     function_ecam->BaseClassCode,
                                     function_ecam->SubclassCode,
